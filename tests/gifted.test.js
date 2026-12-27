@@ -9,7 +9,7 @@ test('each school opens its own classes', () => {
   assert.deepEqual(school('chuyên Khoa học Tự nhiên', 'Hà Nội').c, ['toan', 'tin', 'ly', 'hoa', 'sinh']); eq(school('chuyên Ngoại ngữ', 'Hà Nội').c.length, 7);
   assert.deepEqual(school('chuyên Khoa học Xã hội và Nhân văn', 'Hà Nội').c, ['van', 'su', 'dia']); eq(school('chuyên Lê Hồng Phong', 'TP. Hồ Chí Minh').c.length, 12); D.gif.forEach(g => (g.c || []).forEach(s => assert.ok(SY.SPEC[s], s)));
 });
-test('questions for the specialised papers are complete', () => { for (const s of SY.NINE) { const l = SY.BANK['c_' + s]; assert.ok(l.length >= 2); for (const q of l) { eq(q.length, 5); for (const k of [0, 1]) eq(new Set(q.slice(1).map(a => a[k])).size, 4, q[0][1]); } } });
+test('questions for the specialised papers are complete', () => { for (const [s, l] of [...SY.NINE.map(s => [s, SY.BANK['c_' + s]]), ...Object.entries(SY.HSGB)]) { assert.ok(l.length >= 4, s); for (const q of l) { eq(q.length, 5); for (const k of [0, 1]) eq(new Set(q.slice(1).map(a => a[k])).size, 4, q[0][1]); } } });
 test('grade 10: school, class, question, then the class is on record', () => {
   let ok = 0, second = 0; for (let s = 1; s <= 60; s++) {
     const S = at(s, 15); S.me.bp = prov('Hà Nội'); S.edu.lv = 'sec'; S.edu.grade = 9; SY.enqueue(S, 'm_lop10'); SY.view(S); SY.choose(S, 0); let v = SY.view(S); eq(v.id, 'm_chuyen');
@@ -19,7 +19,7 @@ test('grade 10: school, class, question, then the class is on record', () => {
 });
 test('a class makes its own subject stronger in the exam and the olympiad', () => { const S = at(3, 17); S.edu.ty = 'gifted'; const a = SY.guess(S, 'hoa'), p = SY.hsgP(S, 'hoa'), q = SY.hsgP(S, 'ly'); S.edu.cl = 'hoa'; assert.ok(SY.guess(S, 'hoa') > a && SY.hsgP(S, 'hoa') > p); eq(SY.hsgP(S, 'ly'), q); });
 test('class students compete in their own subject, others choose', () => {
-  for (const [cl, first] of [['su', 'su'], ['han', ''], [undefined, '']]) { const S = at(5, 17); S.edu.lv = 'high'; S.edu.grade = 12; if (cl) { S.edu.ty = 'gifted'; S.edu.cl = cl; } SY.enqueue(S, 'm_doituyen'); eq(S.q[0].p.s, first); if (!first) { eq(SY.view(S).choices.length, 9); SY.choose(S, 5); eq(S.q[0].p.s, 'van'); } SY.view(S); const r = SY.choose(S, 0); assert.ok(r.text[0].length > 10); eq(S.q.length, 0); }
+  for (const [cl, first] of [['su', 'su'], ['han', ''], [undefined, '']]) { const S = at(5, 17); S.edu.lv = 'high'; S.edu.grade = 12; if (cl) { S.edu.ty = 'gifted'; S.edu.cl = cl; } SY.enqueue(S, 'm_doituyen'); eq(S.q[0].p.s, first); if (!first) { eq(SY.view(S).choices.length, 9); SY.choose(S, 5); eq(S.q[0].p.s, 'van'); } SY.view(S); let r = SY.choose(S, 0); assert.ok(r.text[0].length > 10); eq(S.q[0].p.d, 2); assert.match(SY.view(S).text[0], /Ngày thi thứ hai/); r = SY.choose(S, 0); assert.ok(r.text[0].length > 10); assert.ok(!S.q.length || S.q[0].id === 'aw_vongchon'); }
 });
 test('third prize is enough: direct entry whatever the marks, at public and private schools, for matching majors only', () => {
   const S = at(7, 18); S.edu.lv = 'done12'; S.edu.exam = { sc: { toan: 5, van: 5, ly: 5, anh: 5 }, subs: ['toan', 'van', 'ly', 'anh'], hb: 6, grad: 5.5, pass: true }; S.fl.hsg = { s: 'toan', g: 3, a: 17 };
@@ -39,4 +39,15 @@ test('natural sciences and informatics open every university; social subjects op
     assert.ok(all((u, m) => ['business', 'finance'].includes(m.f) && !SY.hol(u)).every(x => SY.hsgFit(s, x[0], x[1])), s);
     assert.ok(!all((u, m) => SY.hsgFit(s, u, m)).some(x => ['it', 'electronics', 'engineering', 'construction', 'medicine', 'pharmacy', 'nursing'].includes(x[1].f)), s); for (const id of ['KHA', 'NTH', 'KSA', 'TMU']) assert.ok(D.uni.find(u => u.id === id).maj.some(m => SY.hsgFit(s, 0 || D.uni.find(u => u.id === id), m)));
   }
+});
+test('ability decides both the odds and the grade of a national prize', () => {
+  const go = (iq, f) => { const c = [0, 0, 0, 0]; for (let s = 1; s <= 3000; s++) { const S = at(s, 17); S.st.iq = iq; for (const k in S.tal) S.tal[k] = 0; S.edu.cl = 'toan'; S.edu.ty = 'gifted'; SY.hsgEnd(S, SY.G(S), 'toan', f, 1); c[S.fl.hsg ? S.fl.hsg.g : 0]++; } return c; };
+  const a = go(76, 0.3), b = go(98, 0.3), won = c => c[1] + c[2] + c[3], top = c => (c[1] + c[2]) / won(c);
+  assert.ok(won(b) > won(a) && top(b) > top(a) + 0.15, a + ' | ' + b); assert.ok(b[1] / won(b) < 0.25 && a[1] > 0, a + ' | ' + b);
+  const S = at(2, 17), w = SY.HSGW, near = (x, y) => assert.ok(Math.abs(x - y) < 1e-9); near(SY.tierP(w, 0, 1), 162 / 2332); near(SY.tierP(w, 0, 2), 1108 / 2332); assert.ok(SY.tierP(w, 1, 1) > SY.tierP(w, 0, 1) && SY.tierP(w, -1, 1) < SY.tierP(w, 0, 1));
+  S.st.iq = 85; S.tal.toan = 0; S.edu.cl = 'toan'; S.edu.ty = 'gifted'; S.eff = 2; assert.ok(SY.hsgP(S, 'toan') < 0.25); S.edu.cl = ''; S.edu.ty = ''; S.eff = 1; assert.ok(SY.hsgP(S, 'toan') < 0.05);
+});
+test('questions do not repeat until the whole list has been asked; an old save in the middle of the exam goes on', () => {
+  const S = at(4, 16), n = SY.HSGB.toan.length, got = []; for (let i = 0; i < n; i++) got.push(SY.unasked(S, 'h_toan', SY.HSGB.toan)); eq(new Set(got).size, n); assert.notEqual(SY.unasked(S, 'h_toan', SY.HSGB.toan), got[n - 1]); eq(S.fl.uq.h_toan.length, 1);
+  const O = at(5, 17); O.q = [{ id: 'm_doituyen', p: { s: 'trung', q: { n: 3, o: [2, 1, 3, 4] } } }]; eq(SY.view(O).choices.length, 4); assert.ok(SY.choose(O, 1).text[0].startsWith('Đúng.')); eq(O.q.length, 0);
 });

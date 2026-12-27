@@ -10,12 +10,12 @@ const oly = (s, k, m) => ({ oly: { s, k, m, a: 17 } });
 const run = (S, pickC) => { let n = 0; while (S.q.length) { ok(n++ < 30); const v = SY.view(S); if (!v) break; ok(v.title[0] && v.title[1]); const r = SY.choose(S, pickC ? pickC(v) : n % v.choices.length); ok(r, v.id); if (r.text) for (const x of r.text) { ok(!/undefined|NaN|\{|[—–]/.test(x), x); } } };
 
 test('every contest question has five parts, four different answers, both languages', () => {
-  for (const k in SY.AWB) { ok(SY.AWB[k].length >= 2, k); for (const q of SY.AWB[k]) { eq(q.length, 5); for (const l of [0, 1]) eq(new Set(q.slice(1).map(a => a[l])).size, 4, q[0][1]); } }
-  for (const s of ['toan', 'ly', 'hoa', 'sinh', 'tin']) ok(SY.AWB['q_' + s]); for (const s of SY.SVS) ok(SY.AWB['s_' + s] && SY.OLN[s]);
+  for (const k in SY.AWB) { ok(SY.AWB[k].length >= 6, k); for (const q of SY.AWB[k]) { eq(q.length, 5); for (const l of [0, 1]) eq(new Set(q.slice(1).map(a => a[l])).size, 4, q[0][1]); } }
+  for (const s of ['toan', 'ly', 'hoa', 'sinh', 'tin']) ok(SY.AWB['q_' + s]); ok(SY.AWB.ai && SY.AWB.ais); for (const s of SY.SVS) ok(SY.AWB['s_' + s] && SY.OLN[s]);
 });
 test('only science prizes lead to the Olympic selection, first prizes always', () => {
   const S = at(1, 17); eq(SY.awCall(S, 'van', 1), false); eq(S.q.length, 0); eq(SY.awCall(S, 'toan', 1), true); eq(S.q[0].id, 'aw_vongchon');
-  const rate = k => { let n = 0; for (let s = 1; s <= 400; s++) if (SY.awCall(at(s, 17), 'hoa', k)) n++; return n / 400; }; ok(Math.abs(rate(2) - 0.6) < 0.08); ok(Math.abs(rate(3) - 0.15) < 0.07);
+  const rate = k => { let n = 0; for (let s = 1; s <= 400; s++) if (SY.awCall(at(s, 17), 'hoa', k)) n++; return n / 400; }; ok(Math.abs(rate(2) - 0.6) < 0.08); eq(rate(3), 0); eq(rate(4), 0);
 });
 test('about one candidate in five makes the team; physics and informatics start at the Asian olympiad', () => {
   let made = 0, qt = 0, kv = 0, on = 0; const N = 1500;
@@ -34,7 +34,7 @@ test('team members are exempt from the graduation exam', () => {
   eq(go({}).q[0].id, 'm_truottn'); const S = go(oly('toan', 'qt', 0)); eq(S.q[0].id, 'm_nguyenvong'); eq(S.edu.exam.pass, true);
 });
 test('student olympiad: choose a subject, answer, keep the best prize', () => {
-  const c = [0, 0, 0, 0, 0]; for (let s = 1; s <= 600; s++) { const S = student(s); ok(SY.doAct(S, 'olpsv')); eq(SY.view(S).choices.length, 6); SY.choose(S, s % 6); eq(SY.view(S).choices.length, 4); run(S); c[S.fl.olpsv ? S.fl.olpsv.g : 0]++; if (S.fl.olpsv) eq(S.fl.olpsv.s, SY.SVS[s % 6]); }
+  const c = [0, 0, 0, 0, 0]; for (let s = 1; s <= 600; s++) { const S = student(s); S.st.iq = 78; ok(SY.doAct(S, 'olpsv')); eq(SY.view(S).choices.length, 6); SY.choose(S, s % 6); eq(SY.view(S).choices.length, 4); run(S); c[S.fl.olpsv ? S.fl.olpsv.g : 0]++; if (S.fl.olpsv) eq(S.fl.olpsv.s, SY.SVS[s % 6]); }
   ok(c[1] < c[2] && c[2] < c[3] && c[3] < c[4] && c[1] > 0, c.join()); const S = student(1); S.fl.olpsv = { s: 'ly', g: 2, a: 19 }; for (let i = 0; i < 40; i++) SY.svEnd(S, SY.G(S), 'tin', 0.2); ok(S.fl.olpsv.g <= 2);
   eq(SY.doAct(at(2, 17), 'olpsv'), null);
 });
@@ -44,7 +44,7 @@ test('ICPC: rounds in order, two World Finals at most, stronger teams go further
   const S = student(3); S.fl.icpc = { r: 4, n: 2, wf: 2, a: 21 }; eq(SY.icOff(S), true); eq(SY.doAct(S, 'icpc'), null); S.fl.icpc.wf = 1; eq(SY.icOff(S), false); S.edu.uni.y = 5; eq(SY.icOff(S), true);
 });
 test('every prize, on its own, raises the odds, the pay and the graduate score', () => {
-  const all = [oly('tin', 'qt', 1), oly('tin', 'qt', 4), oly('tin', 'kv', 3), oly('toan', 'qt', 0), { hsg: { s: 'tin', g: 3, a: 17 } }, { hsgp: 1 }, ...[1, 2, 3, 4].map(g => ({ olpsv: { s: 'tin', g, a: 20 } })), ...[1, 2, 3, 4].map(r => ({ icpc: { r, a: 21, n: 1, wf: 0 } })), { icpc: { r: 5, m: 4, a: 21, n: 2, wf: 1 } }, { nckh: 1 }, { nckh: 1, nckhq: 1 }];
+  const all = [oly('tin', 'qt', 1), oly('tin', 'qt', 4), oly('tin', 'kv', 3), oly('toan', 'qt', 0), { hsg: { s: 'tin', g: 3, a: 17 } }, { hsgp: 1 }, ...[1, 2, 3, 4].map(g => ({ olpsv: { s: 'tin', g, a: 20 } })), ...[1, 2, 3, 4].map(r => ({ icpc: { r, a: 21, n: 1, wf: 0 } })), { icpc: { r: 5, m: 4, a: 21, n: 2, wf: 1 } }, ...[0, 1, 4].map(m => ({ ioai: { m, a: 17 } })), ...[1, 4].map(g => ({ voai: { g, a: 16 } })), { olpai: { g: 1, v: 1, a: 20 } }, { olpai: { g: 4, a: 20 } }, { nckh: 1 }, { nckh: 1, nckhq: 1 }];
   const job = { o: D.occ.findIndex(o => o.id === 'software'), e: 29, prov: HN, lv: 0, gross: 1.5e7, rp: 1.22, diff: 0.4, k: 'private' }, z = grad(5, {}), s0 = D.occ[job.o];
   eq(SY.awP(z), 0); eq(SY.awOdds(z, job), 0); eq(SY.awPay(z, s0, 0), 1); eq(SY.askMax(z), 1);
   for (const f of all) { const S = grad(5, f), n = JSON.stringify(f); eq(SY.awList(S).length, 1, n); for (const x of SY.awList(S)[0].t) ok(x && !/undefined|\{/.test(x), n); ok(SY.jobOdds(S, job) > SY.jobOdds(z, job), n); ok(SY.awPay(S, s0, 0) > 1 && SY.awPay(S, s0, 0) <= 1.15, n); ok(SY.pgScore(S, 'ths') > SY.pgScore(z, 'ths'), n); eq(SY.awPay(S, s0, 3), 1); }
@@ -76,4 +76,18 @@ test('top-graduate scheme: student olympiad third prize or national research, no
 test('the university file and research prizes count; old saves without prizes still open', () => {
   const S = at(11, 18); S.edu.exam = { sc: {}, hb: 8.5, subs: [] }; const a = SY.fileScore(S); S.fl.hsg = { s: 'toan', g: 1, a: 17 }; const b = SY.fileScore(S); Object.assign(S.fl, oly('toan', 'qt', 1)); ok(a < b && b < SY.fileScore(S));
   let q = 0, n = 0; for (let s = 1; s <= 300; s++) { const S = student(s); SY.doAct(S, 'nckh'); if (S.fl.nckh) n++; if (S.fl.nckhq) { q++; ok(S.fl.nckh); } } ok(q > 0 && q < n / 2, q + '/' + n); assert.deepEqual(SY.awList({ fl: {} }), []);
+});
+test('school AI olympiad: only first and second prizes are considered for the IOAI team', () => {
+  const c = { n: 0, no: 0, 1: 0, 2: 0, 3: 0, 4: 0 }; let team = 0, medal = 0; for (let s = 1; s <= 2500; s++) {
+    const S = at(s, 16); S.edu.lv = 'high'; S.edu.grade = 11; S.st.iq = 76 + s % 20; ok(SY.doAct(S, 'voai')); eq(SY.view(S).choices.length, 4); let low = 0, k = 0;
+    while (S.q.length) { ok(k++ < 9); const p = S.q[0].p; if (S.q[0].id === 'aw_voai' && p.r === 3) { ok(p.g <= 2); eq(p.g, S.fl.voai.g); } const v = SY.view(S); SY.choose(S, s % v.choices.length); } c.n++; c[S.fl.voai ? S.fl.voai.g : 'no']++; low = S.fl.voai ? S.fl.voai.g : 9;
+    if (S.fl.ioai) { team++; ok(low <= 2); if (S.fl.ioai.m && S.fl.ioai.m < 4) { medal++; ok(S.ach.includes('ioai')); } eq(SY.doAct(S, 'voai'), null); eq(SY.awExempt(S), false); } }
+  ok(c.no > c.n * 0.4 && c[1] > 0 && c[1] < c[2] && c[2] < c[3] + c[4], JSON.stringify(c)); ok(team > 0 && team < c[1] + c[2], team + ''); ok(medal > team * 0.6, medal + '/' + team);
+});
+test('student AI olympiad: regional round, then the final; stronger teams do better', () => {
+  const go = iq => { const c = [0, 0, 0, 0, 0, 0]; let fin = 0; for (let s = 1; s <= 1200; s++) { const S = student(s); S.st.iq = iq; ok(SY.doAct(S, 'olpai')); let k = 0; while (S.q.length) { ok(k++ < 5); if (S.q[0].p.r === 2) fin++; SY.choose(S, s % SY.view(S).choices.length); } const o = S.fl.olpai; c[o ? (o.v ? 0 : o.g) : 5]++; if (o && o.g <= 3) ok(S.ach.includes('olpai')); } return { c, fin }; };
+  const a = go(70), b = go(94), top = x => x.c[0] + x.c[1] + x.c[2]; ok(b.fin > a.fin * 1.4 && top(b) > top(a) * 2, JSON.stringify([a, b])); ok(b.c[0] > 0 && b.c[0] < 120, JSON.stringify(b)); eq(SY.doAct(at(2, 17), 'olpai'), null);
+});
+test('medals and student prizes follow ability', () => {
+  for (const [w, n] of [[SY.OLYW.qt, 3], [SY.IOAIW, 3], [SY.AISW, 3], [SY.AIW, 2]]) { ok(SY.tierP(w, 1.5, 1) > SY.tierP(w, 0, 1) && SY.tierP(w, 0, 1) > SY.tierP(w, -1.5, 1)); ok(SY.tierP(w, 1.5, n) > SY.tierP(w, -1.5, n)); }
 });

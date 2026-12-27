@@ -23,16 +23,19 @@
   const LAN = ['language', 'education', 'business', 'tourism', 'diplomacy', 'media'];
   const FLD = {
     toan: ['it', 'science', 'finance', 'education'], tin: ['it', 'electronics', 'science', 'education'], ly: ['engineering', 'electronics', 'science', 'construction', 'education'], hoa: ['science', 'pharmacy', 'engineering', 'agri', 'education'], sinh: ['medicine', 'nursing', 'pharmacy', 'agri', 'science', 'education'],
-    cohoc: ['engineering', 'construction', 'electronics', 'automotive'], icpc: ['it', 'electronics', 'science', 'finance'], van: ['media', 'language', 'law', 'social', 'education', 'arts'], su: ['law', 'social', 'diplomacy', 'tourism', 'education'], dia: ['tourism', 'logistics', 'social', 'agri', 'education']
+    cohoc: ['engineering', 'construction', 'electronics', 'automotive'], ai: ['it', 'electronics', 'science', 'finance', 'education'], icpc: ['it', 'electronics', 'science', 'finance'], van: ['media', 'language', 'law', 'social', 'education', 'arts'], su: ['law', 'social', 'diplomacy', 'tourism', 'education'], dia: ['tourism', 'logistics', 'social', 'agri', 'education']
   };
   SY.awField = s => FLD[s] || LAN;
-  SY.OLN = { toan: ['Toán', 'maths'], ly: ['Vật lý', 'physics'], hoa: ['Hóa học', 'chemistry'], sinh: ['Sinh học', 'biology'], tin: ['Tin học', 'informatics'], cohoc: ['Cơ học', 'mechanics'] };
+  SY.OLN = { toan: ['Toán', 'maths'], ly: ['Vật lý', 'physics'], hoa: ['Hóa học', 'chemistry'], sinh: ['Sinh học', 'biology'], tin: ['Tin học', 'informatics'], cohoc: ['Cơ học', 'mechanics'], ai: ['Trí tuệ nhân tạo', 'artificial intelligence'] };
   SY.MEDAL = { 0: ['không có huy chương', 'no medal'], 1: ['Huy chương vàng', 'Gold medal'], 2: ['Huy chương bạc', 'Silver medal'], 3: ['Huy chương đồng', 'Bronze medal'], 4: ['Bằng khen', 'Honourable mention'] };
   SY.OLG = { 1: ['Giải nhất', 'First prize'], 2: ['Giải nhì', 'Second prize'], 3: ['Giải ba', 'Third prize'], 4: ['Giải khuyến khích', 'Consolation prize'] };
   SY.ICR = { 1: ['Dự vòng khu vực châu Á ICPC', 'Reached the ICPC Asia regional'], 2: ['Huy chương vòng khu vực châu Á ICPC', 'Medal at the ICPC Asia regional'], 3: ['Dự ICPC Asia Pacific Championship', 'Reached the ICPC Asia Pacific Championship'], 4: ['Dự chung kết thế giới ICPC', 'ICPC World Finalist'], 5: ['Huy chương chung kết thế giới ICPC', 'Medal at the ICPC World Finals'] };
   SY.awList = function (S) {
     const f = S.fl, l = [], add = (id, t, p, fl, a) => l.push({ id, t, p, f: fl, a });
     if (f.oly) add('oly', f.oly.m ? X(f.oly.k === 'qt' ? '{m} Olympic quốc tế môn {s}' : '{m} Olympic châu Á môn {s}', f.oly.k === 'qt' ? '{m}, international olympiad in {s}' : '{m}, Asian olympiad in {s}', { m: SY.MEDAL[f.oly.m], s: SY.OLN[f.oly.s] }) : X('Thành viên đội tuyển Olympic môn {s}', 'Member of the national olympiad team in {s}', { s: SY.OLN[f.oly.s] }), (f.oly.k === 'qt' ? [2.5, 5, 4.5, 4, 3] : [2.5, 3.8, 3.4, 3, 2.6])[f.oly.m], FLD[f.oly.s], f.oly.a);
+    if (f.ioai) add('ioai', f.ioai.m ? X('{m} Olympic Trí tuệ nhân tạo quốc tế (IOAI)', '{m}, International Olympiad in AI (IOAI)', { m: SY.MEDAL[f.ioai.m] }) : ['Thành viên đội tuyển Olympic Trí tuệ nhân tạo quốc tế', 'Member of the national team for the International Olympiad in AI'], [2.5, 5, 4.5, 4, 3][f.ioai.m], FLD.ai, f.ioai.a);
+    if (f.voai) add('voai', X('{g} Olympic Trí tuệ nhân tạo học sinh', '{g}, school AI olympiad', { g: SY.OLG[f.voai.g] }), [0, 1.8, 1.4, 1, 0.5][f.voai.g], FLD.ai, f.voai.a);
+    if (f.olpai) add('olpai', X('{g} Olympic Trí tuệ nhân tạo sinh viên', '{g}, student AI olympiad', { g: f.olpai.v ? ['Vô địch', 'Champion'] : SY.OLG[f.olpai.g] }), f.olpai.v ? 3 : [0, 2.5, 2, 1.5, 0.5][f.olpai.g], FLD.ai, f.olpai.a);
     if (f.icpc && f.icpc.r) add('icpc', f.icpc.r === 5 && f.icpc.m ? X('{t} ({m})', '{t} ({m})', { t: SY.ICR[5], m: SY.ICM[f.icpc.m] }) : SY.ICR[f.icpc.r], [0, 1, 2, 2.8, 4, 5][f.icpc.r], FLD.icpc, f.icpc.a);
     if (f.hsg) add('hsg', X('Giải {k} học sinh giỏi quốc gia môn {s}', '{k} prize, national olympiad in {s}', { k: [SY.PRIZE[f.hsg.g][0], SY.OLG[f.hsg.g][1].split(' ')[0]], s: [SY.sname(f.hsg.s)[0], SY.low(SY.sname(f.hsg.s))[1]] }), [0, 2.5, 2, 1.5][f.hsg.g], SY.awField(f.hsg.s), f.hsg.a);
     if (f.olpsv) add('olpsv', X('{g} Olympic sinh viên môn {s}', '{g}, student olympiad in {s}', { g: SY.OLG[f.olpsv.g], s: SY.OLN[f.olpsv.s] }), [0, 2.5, 2, 1.5, 0.5][f.olpsv.g], FLD[f.olpsv.s], f.olpsv.a);
@@ -79,9 +82,9 @@
   /* điểm cộng vào hồ sơ cao học VinUni, và hồ sơ đại học ở trường tự xét (ước tính) */
   SY.awPg = S => Math.max(S.fl.nckh ? 8 : 0, Math.min(18, SY.awP(S) * 4));
   SY.AWTS = 10e6;
-  SY.awFile = S => { const o = S.fl.oly; return o ? (o.k === 'qt' ? [40, 52, 50, 47, 43] : [40, 46, 44, 42, 41])[o.m] : 0; };
+  SY.awFile = S => { const { oly: o, ioai: i, voai: v } = S.fl, qt = [40, 52, 50, 47, 43]; return Math.max(o ? (o.k === 'qt' ? qt : [40, 46, 44, 42, 41])[o.m] : 0, i ? qt[i.m] : 0, v ? [0, 20, 16, 12, 6][v.g] : 0); };
   /* tuyển thẳng thạc sĩ: giải nhất, nhì, ba Olympic sinh viên hoặc giải nghiên cứu khoa học cấp quốc gia, bằng đại học trong vòng 24 tháng.
-     Hai thông báo tuyển sinh năm 2026 mà trò chơi dựa vào không nêu tên ICPC */
+     Hai thông báo tuyển sinh năm 2026 mà trò chơi dựa vào không nêu tên ICPC; Olympic AI sinh viên cũng chưa thấy nêu nên chưa tính */
   SY.awDirect = function (S) {
     const d = S.edu.deg.filter(x => x.lv === 'dh').sort((a, b) => b.a - a.a)[0], o = S.fl.olpsv;
     return { has: !!(o && o.g <= 3) || !!S.fl.nckhq, fresh: !!d && S.age - d.a <= 2 };
@@ -92,7 +95,12 @@
   SY.awExempt = S => !!S.fl.oly && S.age - S.fl.oly.a <= 2;
 
   /* ---------- odds in the contests (estimates) ---------- */
-  const TL = { toan: 'toan', tin: 'toan', ly: 'tn', hoa: 'tn', sinh: 'tn', cohoc: 'tn' };
+  /* hạng giải theo học lực: tỷ lệ gốc của mỗi hạng [hạng, trọng số] nghiêng về hạng cao khi z dương, về hạng thấp khi z âm.
+     z = 0 giữ nguyên tỷ lệ gốc; hạng 0 (không có giải) xếp sau cùng */
+  SY.tier = (w, z, c) => w.map(([g, x]) => [g, x * Math.exp((c || 0.5) * clamp(z, -2.5, 2.5) * (3 - (g || 5)))]);
+  SY.tierP = (w, z, best, c) => { const l = SY.tier(w, z, c), sum = f => l.filter(f).reduce((a, x) => a + x[1], 0); return sum(x => x[0] && x[0] <= best) / sum(() => true); };
+  SY.ivPow = (S, s) => (S.st.iq + S.tal[TL[s]] * 6 - 88) / 10;
+  const TL = { toan: 'toan', tin: 'toan', ly: 'tn', hoa: 'tn', sinh: 'tn', cohoc: 'tn', ai: 'toan' };
   /* vòng chọn đội tuyển: năm 2026 có 37 người được chọn trong 190 người dự, tức khoảng 19% */
   SY.olyP = (S, s, g) => clamp(0.19 + (SY.hsgP(S, s) - 0.1) * 0.6 + [0, 0.08, 0, -0.05][g], 0.03, 0.6);
   SY.svP = function (S, s) {

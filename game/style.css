@@ -89,6 +89,7 @@ a { color: var(--ink); }
 .list > li { border-bottom: 1px solid var(--edge); padding: 12px 0; } .list > li:last-child { border: 0; } .item { display: flex; gap: 12px; align-items: center; width: 100%; } .item > .g { flex: 1; min-width: 0; } .item b { font-weight: 600; } .item p { font-size: 14px; color: var(--mut); line-height: 1.4; } .item .photo { width: 45px; height: 60px; border-width: 2px; }
 .rel { width: 100%; min-height: 60px; }
 .field { display: block; margin-bottom: 14px; } .field > span { display: block; font-weight: 600; margin-bottom: 5px; } input[type="text"], input[type="search"], select { width: 100%; min-height: 48px; padding: 8px 12px; border: 1.5px solid var(--edge); border-radius: 12px; background: var(--card); color: var(--text); font-size: 16px; }
+.sld { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: baseline; } .sld b { font-weight: 600; } .sld input { grid-column: 1 / -1; width: 100%; height: 40px; margin: 0; accent-color: var(--ink); touch-action: pan-y; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .sw { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 600; } .sw input { width: 22px; height: 22px; accent-color: var(--inkbg); }
 .check li { display: flex; gap: 10px; padding: 6px 0; line-height: 1.4; } .check svg { width: 20px; height: 20px; flex: none; margin-top: 1px; }

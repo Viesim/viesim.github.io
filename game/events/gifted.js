@@ -60,19 +60,25 @@
 
   /* ---------- the national olympiad ---------- */
   const OLY = ['toan', 'tin', 'ly', 'hoa', 'sinh', 'van', 'su', 'dia', 'anh', 'nga', 'phap', 'trung', 'nhat'];
-  /* xác suất có giải nhất, nhì, ba là ước tính */
-  SY.hsgP = (S, s) => clamp((S.st.iq + S.tal[SPEC[s].t] * 8 - 78) / 62 + (S.edu.cl === s ? 0.14 : S.edu.ty === 'gifted' ? 0.04 : 0) + (S.fl.hsgx ? 0.06 : 0) + (S.eff - 1) * 0.05, 0.02, 0.6);
-  const one = (S, s) => { const o = [], a = [1, 2, 3, 4]; while (a.length) o.push(a.splice(ri(S, 0, a.length - 1), 1)[0]); return { n: ri(S, 0, SY.BANK[key(s)].length - 1), o }; };
+  /* xác suất có giải nhất, nhì, ba là ước tính. Tính cả vòng chọn của trường và tỉnh nên thấp hơn tỷ lệ 35% của người đã vào phòng thi quốc gia */
+  SY.hsgP = (S, s) => clamp((S.st.iq + S.tal[SPEC[s].t] * 8 - 84) / 70 + (S.edu.cl === s ? 0.12 : S.edu.ty === 'gifted' ? 0.03 : 0) + (S.fl.hsgx ? 0.05 : 0) + (S.eff - 1) * 0.05, 0.01, 0.5);
+  /* năm học 2025-2026: 162 giải nhất, 946 giải nhì, 1.224 giải ba. Học lực và năng khiếu làm nghiêng tỷ lệ này (ước tính); mốc giữ nguyên tỷ lệ thật là 88 điểm */
+  SY.HSGW = [[1, 162], [2, 946], [3, 1224]];
+  SY.hsgZ = (S, s, r) => (S.st.iq + S.tal[SPEC[s].t] * 8 - 88) / 10 + ((r === undefined ? 1 : r) - 1) * 0.3;
+  SY.hsgTop = (S, s) => SY.tierP(SY.HSGW, SY.hsgZ(S, s), 2);
+  const one = (S, s) => { const o = [], a = [1, 2, 3, 4]; while (a.length) o.push(a.splice(ri(S, 0, a.length - 1), 1)[0]); return { n: SY.unasked(S, 'h_' + s, SY.HSGB[s]), o }; };
   E('m_doituyen', 'edu', null, (S, g, p) => p.s ? X('Thi học sinh giỏi quốc gia: {s}', 'National olympiad: {s}', { s: SY.sname(p.s) }) : ['Chọn môn vào đội tuyển', 'Choose your olympiad subject'],
-    (S, g, p) => p.s ? X('Câu quyết định. {q}', 'The deciding question. {q}', { q: SY.BANK[key(p.s)][p.q.n][0] }) : ['Giải nhất, nhì, ba được tuyển thẳng trong vòng 3 năm. Toán, Tin, Lý, Hóa, Sinh vào được mọi trường. Văn, Sử, Địa, Anh vào khối kinh tế và ngành đúng môn, không vào khối kỹ thuật và y dược.', 'First, second and third prizes give direct entry for 3 years. Maths, informatics, physics, chemistry and biology open every university. Literature, history, geography and English open economics, business and their own fields, but not technology or medicine.'], null, {
-      milestone: true, p: S => OLY.includes(S.edu.cl) ? { s: S.edu.cl, q: one(S, S.edu.cl) } : { s: '' },
+    (S, g, p) => p.s ? X(p.d === 1 ? 'Ngày thi thứ nhất. {q}' : 'Ngày thi thứ hai. {q}', p.d === 1 ? 'Day one. {q}' : 'Day two. {q}', { q: SY.HSGB[p.s][p.q.n][0] }) : ['Hai ngày thi, đề khó hơn thi tốt nghiệp nhiều. Giải nhất, nhì, ba được tuyển thẳng trong vòng 3 năm; từ giải nhì môn Toán, Tin, Lý, Hóa, Sinh mới có thể được gọi vào vòng chọn đội tuyển Olympic. Năm môn này mở mọi trường. Văn, Sử, Địa, Anh mở khối kinh tế và ngành đúng môn, không mở khối kỹ thuật và y dược.', 'Two days of papers, far harder than the graduation exam. First, second and third prizes give direct entry for 3 years, and only a second prize or better in maths, informatics, physics, chemistry or biology can lead to the Olympic team selection. Those five open every university. Literature, history, geography and English open economics, business and their own fields, but not technology or medicine.'], null, {
+      milestone: true, p: S => OLY.includes(S.edu.cl) ? { s: S.edu.cl, d: 1, q: one(S, S.edu.cl) } : { s: '' },
       law: ['Quy chế tuyển sinh kèm Thông tư 06/2026/TT-BGDĐT, Điều 8. Giải khuyến khích không được tuyển thẳng.', 'Admission rules under Circular 06/2026, Article 8. A consolation prize gives no direct entry.'],
-      c: (S, g, p) => !p.s ? SY.NINE.map(s => ({ l: SY.sname(s), s: S => X('Khả năng có giải khoảng {p} (ước tính). {o}', 'About {p} to win a prize (estimate). {o}', { o: SY.hsgNat(s) ? ['Mở mọi trường', 'Opens every university'] : ['Mở khối kinh tế và ngành đúng môn', 'Opens economics and its own field'], p: pc(SY.hsgP(S, s)) }), f: S => { S.q.unshift({ id: 'm_doituyen', p: { s, q: one(S, s) } }); return null; } }))
-        : p.q.o.map(k => { const q = SY.BANK[key(p.s)][p.q.n]; return { l: q[k], f: (S, g) => X('{a} {b}', '{a} {b}', { a: k === 1 ? ['Đúng.', 'Correct.'] : X('Sai, đáp án là "{a}".', 'Wrong, the answer is "{a}".', { a: q[1] }), b: SY.hsgEnd(S, g, p.s, k === 1 ? 0.08 : -0.05) }) }; }) });
-  SY.hsgEnd = function (S, g, s, b) {
-    const P = clamp(SY.hsgP(S, s) + b, 0.01, 0.7), u = SY.rnd(S), n = SY.low(SY.sname(s));
+      c: (S, g, p) => !p.s ? SY.NINE.map(s => ({ l: SY.sname(s), s: S => X('Khả năng có giải khoảng {p}; nếu có, {t} là nhất hoặc nhì (ước tính). {o}', 'About {p} to win a prize; if so, {t} for first or second (estimate). {o}', { t: pc(SY.hsgTop(S, s)), o: SY.hsgNat(s) ? ['Mở mọi trường', 'Opens every university'] : ['Mở khối kinh tế và ngành đúng môn', 'Opens economics and its own field'], p: pc(SY.hsgP(S, s)) }), f: S => { S.q.unshift({ id: 'm_doituyen', p: { s, d: 1, q: one(S, s) } }); return null; } }))
+        : p.q.o.map(k => { const q = SY.HSGB[p.s][p.q.n], a = k === 1 ? ['Đúng.', 'Correct.'] : X('Sai, đáp án là "{a}".', 'Wrong, the answer is "{a}".', { a: q[1] }); return { l: q[k], f: (S, g) => {
+          const r = (p.r || 0) + (k === 1 ? 1 : 0); if (p.d === 1) { S.q.unshift({ id: 'm_doituyen', p: { s: p.s, d: 2, r, q: one(S, p.s) } }); return X('{a} Còn một ngày thi nữa.', '{a} One more day to go.', { a }); }
+          return X('{a} {b}', '{a} {b}', { a, b: SY.hsgEnd(S, g, p.s, [-0.1, -0.02, 0.06][r], r) }); } }; }) });
+  SY.hsgEnd = function (S, g, s, b, r) {
+    const P = clamp(SY.hsgP(S, s) + b, 0.005, 0.56), u = SY.rnd(S), n = SY.low(SY.sname(s));
     if (u < P) {
-      const k = wpick(S, [[1, 5], [2, 25], [3, 70]], x => x[1])[0]; S.fl.hsg = { s, g: k, a: S.age }; g.fx({ joy: 14, rep: 8, cash: SY.OLYS.qg[k - 1] * 1e6 }).ach('hsg'); SY.awCall(S, s, k);
+      const k = wpick(S, SY.tier(SY.HSGW, SY.hsgZ(S, s, r)), x => x[1])[0]; S.fl.hsg = { s, g: k, a: S.age }; g.fx({ joy: 14, rep: 8, cash: SY.OLYS.qg[k - 1] * 1e6 }).ach('hsg'); SY.awCall(S, s, k);
       return X('Bạn đoạt giải {k} học sinh giỏi quốc gia môn {s}, Nhà nước thưởng {v}. Trong 3 năm tới, bạn được tuyển thẳng vào {n} ngành phù hợp, chỉ cần đỗ tốt nghiệp và đăng ký nguyện vọng.', 'You win {k} prize in the national olympiad in {s} and {v} from the state. For the next 3 years you have direct entry to {n} matching majors. You only need to graduate and list them.', { k: SY.PRIZE[k], s: n, v: SY.M(SY.OLYS.qg[k - 1] * 1e6), n: String(SY.directCount(S)) });
     }
     if (u < P + 0.12) { S.fl.hsgp = 1; g.fx({ rep: 4, joy: 4 }); return X('Bạn đoạt giải khuyến khích quốc gia môn {s}. Giải này không được tuyển thẳng, nhưng cả trường vẫn treo băng rôn.', 'You win a national consolation prize in {s}. It gives no direct entry, but the school still hangs a banner.', { s: n }); }

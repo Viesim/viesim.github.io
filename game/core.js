@@ -125,6 +125,8 @@
     S.fam = { q, inc: 0, size: 4 };
     S.st = { hp: clamp(78 + rn(S) * 9, 35, 98), joy: clamp(72 + rn(S) * 9, 30, 98), iq: clamp(50 + rn(S) * 15 + (Math.min(q, 6) - 3) * 2, 12, 95), rep: 50 };
     S.tal = { toan: rn(S) * 0.35, van: rn(S) * 0.35, anh: rn(S) * 0.4 + (Math.min(q, 6) - 3) * 0.12, tn: rn(S) * 0.35, xh: rn(S) * 0.35 };
+    /* chỉ số ban đầu do người chơi đặt: vẫn rút số như thường để phần còn lại của đời không đổi, rồi thay bằng số đã chọn */
+    if (opt.st) { for (const k in S.st) if (opt.st[k] !== undefined) S.st[k] = clamp(Math.round(opt.st[k]), 10, 95); for (const k in S.tal) if (opt.tal && opt.tal[k] !== undefined) S.tal[k] = clamp(Math.round(opt.tal[k]), -2, 2) * 0.35; S.adj = 1; }
     const mAge = Math.round(L.cl(27.5 + rn(S) * 4.2, 19, 42)), fAge = Math.round(L.cl(mAge + 3 + rn(S) * 2.5, 21, 55));
     const pj = PJOB[q - 1];
     S.rel.push(person(S, 'father', { n: (sex && name.split(' ')[0]) + ' ' + given(S, 'M', true), sex: 'M', age: fAge, c: ri(S, 60, 88), job: pick(S, pj) }));

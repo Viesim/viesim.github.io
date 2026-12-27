@@ -19,16 +19,17 @@
     icpc: [[['Đội bạn nộp sai một lần rồi mới giải đúng bài. Lần nộp sai đó cộng thêm bao nhiêu phút phạt?', 'Your team submits one wrong answer before solving a problem. How many penalty minutes does the wrong try add?'], w('20'), w('5'), w('10'), w('60')], [['Ba người trong một đội được dùng chung mấy máy tính?', 'How many computers do the three members of a team share?'], w('1'), w('2'), w('3'), w('4')],
       [['Dữ liệu có 10⁵ phần tử, giới hạn một giây. Cách nào chắc chắn quá chậm?', 'The input has 10⁵ items and the limit is one second. Which approach is surely too slow?'], w('O(n²)'), w('O(n)'), w('O(n log n)'), w('O(log n)')], [['Một tập có 20 phần tử thì có bao nhiêu tập con?', 'How many subsets does a set of 20 items have?'], ['1.048.576', '1,048,576'], w('400'), w('190'), w('20')]]
   };
-  const one = (S, k, not) => { const a = [1, 2, 3, 4], o = []; while (a.length) o.push(a.splice(ri(S, 0, a.length - 1), 1)[0]); const l = B[k].map((x, i) => i).filter(i => i !== not); return { k, n: pick(S, l), o }; };
+  const one = (S, k) => { const a = [1, 2, 3, 4], o = []; while (a.length) o.push(a.splice(ri(S, 0, a.length - 1), 1)[0]); return { k, n: SY.unasked(S, k, B[k]), o }; };
   const ask = q => X('Câu quyết định. {q}', 'The deciding question. {q}', { q: B[q.k][q.n][0] });
   const opts = (q, f) => q.o.map(i => ({ l: B[q.k][q.n][i], f: (S, g, p) => X('{a} {b}', '{a} {b}', { a: i === 1 ? ['Đúng.', 'Correct.'] : X('Sai, đáp án là "{a}".', 'Wrong, the answer is "{a}".', { a: B[q.k][q.n][1] }), b: f(S, g, p, i === 1) }) }));
   const next = (S, id, p) => { S.q.unshift({ id, p }); };
+  Object.assign(SY.kit, { awOne: one, awAsk: ask, awOpts: opts, awNext: next });
   const N = SY.OLN;
 
   /* ---------- the national team and the international olympiad ---------- */
-  /* ai được gọi: gần như mọi giải nhất, một phần giải nhì, ít giải ba (ước tính) */
-  SY.awCall = function (S, s, k) { if (!SY.hsgNat(s) || S.fl.oly || !SY.chance(S, [0, 1, 0.6, 0.15][k])) return false; next(S, 'aw_vongchon', { s, k, q: one(S, 'q_' + s) }); return true; };
-  E('aw_vongchon', 'edu', null, (S, g, p) => X('Vòng chọn đội tuyển Olympic: {s}', 'Olympic team selection: {s}', { s: N[p.s] }), (S, g, p) => X('Giải quốc gia đưa bạn vào danh sách dự vòng chọn đội tuyển Olympic. Năm 2026 có 190 người dự và 37 người được chọn. {q}', 'Your national prize puts you on the list for the Olympic team selection. In 2026 there were 190 candidates and 37 were picked. {q}', { q: ask(p.q) }), null, {
+  /* ai được gọi: chỉ từ giải nhì trở lên; mọi giải nhất, một phần giải nhì (thông số trò chơi) */
+  SY.awCall = function (S, s, k) { if (!SY.hsgNat(s) || S.fl.oly || k > 2 || !SY.chance(S, [0, 1, 0.6][k])) return false; next(S, 'aw_vongchon', { s, k, q: one(S, 'q_' + s) }); return true; };
+  E('aw_vongchon', 'edu', null, (S, g, p) => X('Vòng chọn đội tuyển Olympic: {s}', 'Olympic team selection: {s}', { s: N[p.s] }), (S, g, p) => X('Từ giải nhì quốc gia trở lên mới có tên trong danh sách dự vòng chọn đội tuyển Olympic. Năm 2026 có 190 người dự và 37 người được chọn. {q}', 'Only a second national prize or better gets a name on the list for the Olympic team selection. In 2026 there were 190 candidates and 37 were picked. {q}', { q: ask(p.q) }), null, {
     milestone: true, when: (S, g, p) => !!p.s && !!p.q,
     law: ['Thành viên đội tuyển Olympic được miễn thi tốt nghiệp và tuyển thẳng đại học.', 'Olympic team members are exempt from the graduation exam and enter university directly.'],
     c: (S, g, p) => opts(p.q, (S, g, p, ok) => {
@@ -37,10 +38,10 @@
       next(S, 'aw_thiqt', { s: p.s, k: S.fl.oly.k });
       return S.fl.oly.k === 'kv' ? X('Bạn vào đội tuyển dự Olympic {s} châu Á. Ai thi tốt sẽ được chọn tiếp đi quốc tế.', 'You make the team for the Asian olympiad in {s}. The best go on to the international one.', { s: SY.low(N[p.s]) }) : X('Bạn vào đội tuyển dự Olympic {s} quốc tế.', 'You make the team for the international olympiad in {s}.', { s: SY.low(N[p.s]) });
     }) });
-  /* huy chương quốc tế theo tổng số 2016 đến 2025: 112 vàng, 140 bạc, 89 đồng, 21 bằng khen; khoảng 3% về không là ước tính. Olympic châu Á: ước tính */
+  /* huy chương quốc tế theo tổng số 2016 đến 2025: 112 vàng, 140 bạc, 89 đồng, 21 bằng khen; khoảng 3% về không là ước tính. Olympic châu Á: ước tính. Học lực trên hay dưới 88 làm nghiêng tỷ lệ này (ước tính) */
   SY.OLYW = { qt: [[1, 112], [2, 140], [3, 89], [4, 21], [0, 11]], kv: [[1, 20], [2, 28], [3, 30], [4, 17], [0, 5]] };
   const contest = (S, g, p, b) => {
-    const o = S.fl.oly, m = wpick(S, SY.OLYW[p.k], x => x[1] * (x[0] === 1 ? 1 + b : x[0] === 0 || x[0] === 4 ? 1 - b : 1))[0], pay = SY.olyPay(S, p.k, m), s = SY.low(N[p.s]);
+    const o = S.fl.oly, m = wpick(S, SY.tier(SY.OLYW[p.k], SY.ivPow(S, p.s), 0.35), x => x[1] * (x[0] === 1 ? 1 + b : x[0] === 0 || x[0] === 4 ? 1 - b : 1))[0], pay = SY.olyPay(S, p.k, m), s = SY.low(N[p.s]);
     if (!(p.k === 'qt' && o.k === 'kv' && !m)) { o.k = p.k; o.m = m; }
     if (!m) { g.fx({ joy: -6, rep: 1 }); return X('Bạn về nước không có huy chương môn {s}. Ở sân bay, mẹ bạn vẫn cầm bó hoa to nhất.', 'You fly home without a medal in {s}. Your mother is still holding the biggest bouquet at the airport.', { s }); }
     g.fx({ joy: [0, 18, 15, 12, 7][m], rep: p.k === 'qt' ? [0, 20, 17, 14, 8][m] : [0, 12, 10, 8, 5][m] }); S.cash += pay.s + pay.p; if (S.d) S.d.cash = (S.d.cash || 0) + pay.s + pay.p; if (p.k === 'qt' && m < 4) g.ach('olyqt');
@@ -54,16 +55,17 @@
     c(['Đêm trước đi ngủ sớm', 'Go to bed early the night before'], { hp: 1 }, null, { f: (S, g, p) => contest(S, g, p, 0.08) })], { milestone: true, when: (S, g, p) => !!S.fl.oly && !!p.k });
 
   /* ---------- the student olympiad ---------- */
+  const SVW = [[1, 10], [2, 20], [3, 30], [4, 40]], svZ = (S, s) => SY.ivPow(S, s) + 0.8;   // mốc giữ nguyên tỷ lệ: học lực 80
   const SV = SY.SVS = ['toan', 'ly', 'hoa', 'cohoc', 'tin', 'sinh'];
   E('aw_olpsv', 'edu', null, (S, g, p) => p.s ? X('Olympic sinh viên: {s}', 'Student olympiad: {s}', { s: N[p.s] }) : ['Chọn môn Olympic sinh viên', 'Choose your student olympiad subject'],
     (S, g, p) => p.s ? ask(p.q) : ['Giải ba trở lên được xét tuyển thẳng thạc sĩ ở một số trường và được tính vào diện thu hút sinh viên xuất sắc. Nhà tuyển dụng đúng ngành cũng để ý.', "Third prize or better opens direct entry to some master's programmes and counts for the state's top-graduate scheme. Employers in the field notice too."], null, {
       milestone: true, when: S => !!S.edu.uni, p: () => ({ s: '' }),
       c: (S, g, p) => p.s ? opts(p.q, (S, g, p, ok) => SY.svEnd(S, g, p.s, ok ? 0.08 : -0.08))
-        : SV.map(s => ({ l: N[s], s: S => X('Khả năng có giải khoảng {p} (ước tính)', 'About {p} to win a prize (estimate)', { p: pc(SY.svP(S, s)) }), f: S => { next(S, 'aw_olpsv', { s, q: one(S, 's_' + s) }); return null; } })) });
+        : SV.map(s => ({ l: N[s], s: S => X('Khả năng có giải khoảng {p}; nếu có, {t} là giải ba trở lên (ước tính)', 'About {p} to win a prize; if so, {t} for third or better (estimate)', { p: pc(SY.svP(S, s)), t: pc(SY.tierP(SVW, svZ(S, s), 3)) }), f: S => { next(S, 'aw_olpsv', { s, q: one(S, 's_' + s) }); return null; } })) });
   /* năm 2026 môn Toán có 306 giải cho hơn 660 người dự. Tỷ lệ giữa các hạng giải là ước tính */
   SY.svEnd = function (S, g, s, b) {
     const n = SY.low(N[s]); if (!g.chance(clamp(SY.svP(S, s) + b, 0.03, 0.92))) { g.fx({ joy: -2, iq: 0.6 }); return X('Bạn không có giải Olympic sinh viên môn {s}, nhưng quen thêm bạn ở mười trường khác.', 'No student olympiad prize in {s}, but you make friends from ten other universities.', { s: n }); }
-    const k = wpick(S, [[1, 10], [2, 20], [3, 30], [4, 40]], x => x[1])[0], o = S.fl.olpsv, v = [0, 5e6, 3e6, 2e6, 1e6][k];
+    const k = wpick(S, SY.tier(SVW, svZ(S, s)), x => x[1])[0], o = S.fl.olpsv, v = [0, 5e6, 3e6, 2e6, 1e6][k];
     if (!o || k < o.g) S.fl.olpsv = { s, g: k, a: S.age }; g.fx({ joy: [0, 11, 9, 7, 3][k], rep: [0, 6, 5, 4, 1][k], iq: 0.6, cash: v }); if (k <= 3) g.ach('olpsv');
     return X('{k} Olympic sinh viên môn {s}. Trường thưởng {v} (ước tính).{t}', '{k} in the student olympiad in {s}. Your university gives you {v} (estimate).{t}', { k: SY.OLG[k], s: n, v: M(v), t: k <= 3 ? [' Từ nay hồ sơ xin việc và cao học của bạn có thêm một dòng đáng giá.', ' Your job and graduate school applications gain a line worth reading.'] : '' });
   };
@@ -78,13 +80,13 @@
     const k = SY.icK(S, p.tm), r = p.r;
     if (r === 4) {
       const o = S.fl.icpc; o.wf = (o.wf || 0) + 1; reach(S, 4); g.ach('icpc');
-      if (g.chance(clamp(SY.icP(k, 4) + b * 0.1, 0.005, 0.12))) { const m = wpick(S, [[4, 85], [3, 10], [2, 4], [1, 1]], x => x[1])[0]; reach(S, 5, m); g.fx({ joy: 18, rep: 18 }); return X('Đội bạn giành huy chương {m} ở chung kết thế giới ICPC. Người dẫn chương trình đọc sai tên trường, không ai bận tâm.', 'Your team wins {m} at the ICPC World Finals. The host mispronounces your university and nobody cares.', { m: m === 1 ? ['vàng và chức vô địch', 'gold and the championship'] : SY.ICM[m] }); }
+      if (g.chance(clamp(SY.icP(k, 4) + b * 0.1, 0.005, 0.12))) { const m = wpick(S, SY.tier([[4, 85], [3, 10], [2, 4], [1, 1]], (k - 0.9) * 3), x => x[1])[0]; reach(S, 5, m); g.fx({ joy: 18, rep: 18 }); return X('Đội bạn giành huy chương {m} ở chung kết thế giới ICPC. Người dẫn chương trình đọc sai tên trường, không ai bận tâm.', 'Your team wins {m} at the ICPC World Finals. The host mispronounces your university and nobody cares.', { m: m === 1 ? ['vàng và chức vô địch', 'gold and the championship'] : SY.ICM[m] }); }
       const n = Math.round(clamp(95 - k * 45 + SY.rn(S) * 16, 13, 130)); g.fx({ joy: 10, rep: 9 }); return X('Đội bạn xếp hạng {n} ở chung kết thế giới ICPC. Riêng việc có mặt ở đây đã đủ để nhà tuyển dụng đọc kỹ hồ sơ.', 'Your team ranks {n} at the ICPC World Finals. Just having been here makes recruiters read your file twice.', { n: String(n) });
     }
     if (!g.chance(clamp(SY.icP(k, r) + b, 0.02, 0.95))) return lose(S, g, r);
     reach(S, r); g.fx({ joy: [0, 5, 9, 9][r], rep: [0, 2, 5, 6][r], iq: 0.6 });
     if (r === 1) { next(S, 'aw_icpc', { r: 2, tm: p.tm }); return ['Đội bạn qua vòng quốc gia và giành suất dự vòng khu vực châu Á.', 'Your team clears the national round and earns a place at the Asia regional.']; }
-    if (r === 2) { if (!g.chance(clamp(0.45 + 0.25 * k, 0.3, 0.85))) return ['Đội bạn có huy chương vòng khu vực châu Á, nhưng thiếu một bài để đi tiếp.', 'Your team wins a medal at the Asia regional but falls one problem short of going further.']; reach(S, 3); next(S, 'aw_icpc', { r: 3, tm: p.tm, q: one(S, 'icpc', p.last) }); return ['Đội bạn có huy chương vòng khu vực và giành vé dự Asia Pacific Championship.', 'Your team medals at the regional and earns a ticket to the Asia Pacific Championship.']; }
+    if (r === 2) { if (!g.chance(clamp(0.45 + 0.25 * k, 0.3, 0.85))) return ['Đội bạn có huy chương vòng khu vực châu Á, nhưng thiếu một bài để đi tiếp.', 'Your team wins a medal at the Asia regional but falls one problem short of going further.']; reach(S, 3); next(S, 'aw_icpc', { r: 3, tm: p.tm, q: one(S, 'icpc') }); return ['Đội bạn có huy chương vòng khu vực và giành vé dự Asia Pacific Championship.', 'Your team medals at the regional and earns a ticket to the Asia Pacific Championship.']; }
     next(S, 'aw_icpc', { r: 4, tm: p.tm }); return ['Đội bạn giành vé dự chung kết thế giới ICPC. Cả ba bắt đầu tranh nhau xem ai phải xin hộ chiếu trước.', 'Your team earns a place at the ICPC World Finals. All three of you argue over who has to get a passport first.'];
   };
   E('aw_icpc', 'edu', null, (S, g, p) => RT[p.r || 0], (S, g, p) => p.q ? ask(p.q) : SY.ICT[p.r || 0], null, {
