@@ -4,7 +4,7 @@ const SY = require('../scripts/engine.js'), dir = path.join(__dirname, '../game'
 const el = () => ({ innerHTML: '', inert: false, style: {}, dataset: {}, classList: { add() {} }, querySelector: () => null, querySelectorAll: () => [], firstElementChild: { classList: { add() {} } }, contains: () => false });
 const els = { app: el(), over: el(), toast: el() }, mem = {}, sent = [];
 let beacon = u => { sent.push(u); return true; }, get = async () => ({ ok: true, json: async () => ({ count: '12 480' }) });
-Object.assign(globalThis, { document: { referrer: '', documentElement: { dataset: {}, scrollHeight: 0 }, body: el(), activeElement: null, getElementById: k => els[k], addEventListener() {}, querySelector: () => null, querySelectorAll: () => [] }, window: globalThis, scrollTo() {}, scrollY: 0, location: { hostname: 'localhost', pathname: '/so-yeu-ly-lich/' }, matchMedia: () => ({ matches: true }), fetch: (...a) => get(...a),
+Object.assign(globalThis, { document: { referrer: '', documentElement: { dataset: {}, scrollHeight: 0 }, body: el(), activeElement: null, getElementById: k => els[k], addEventListener() {}, querySelector: () => null, querySelectorAll: () => [] }, window: globalThis, scrollTo() {}, scrollY: 0, location: { hostname: 'localhost', pathname: '/' }, matchMedia: () => ({ matches: true }), fetch: (...a) => get(...a),
   localStorage: { getItem: k => mem[k] || null, setItem: (k, v) => { mem[k] = v; }, removeItem: k => { delete mem[k]; } } });
 Object.defineProperty(globalThis, 'navigator', { value: { sendBeacon: u => beacon(u) }, configurable: true });
 for (const m of fs.readFileSync(path.join(dir, 'index.html'), 'utf8').matchAll(/src="(ui[^"]*\.js)"/g)) vm.runInThisContext(fs.readFileSync(path.join(dir, m[1]), 'utf8'), { filename: m[1] });

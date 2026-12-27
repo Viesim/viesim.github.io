@@ -3,7 +3,7 @@
    copies, tests and localhost send nothing. If the service is blocked or down, the game carries on without it. */
 (function (SY) {
   'use strict';
-  const UI = SY.ui, C = UI.count = { code: 'nghiadeptrai', host: 'nghiadeptrai123.github.io', n: null };
+  const UI = SY.ui, C = UI.count = { code: 'nghiadeptrai', host: 'viesim.github.io', n: null };
   const loc = () => globalThis.location || {}, live = () => !!C.code && loc().hostname === C.host, base = () => 'https://' + C.code + '.goatcounter.com/count';
   C.url = (p, o) => base() + '?' + Object.entries(Object.assign({ p }, o, { rnd: Date.now().toString(36) })).filter(x => x[1]).map(x => x[0] + '=' + encodeURIComponent(x[1])).join('&');
   const send = u => { try { if (!navigator.sendBeacon || !navigator.sendBeacon(u)) new Image().src = u; } catch (e) { /* chặn hoặc mất mạng: bỏ qua */ } };
