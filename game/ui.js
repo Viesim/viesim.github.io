@@ -31,7 +31,7 @@
   /* xếp hạng các đời đã chơi trên máy này; đời cũ chưa có điểm thì đứng ngoài */
   UI.rank = g => g.l.filter(x => x.s !== undefined).sort((a, b) => b.s - a.s);
   function bury(S) {
-    if (S.fl.filed) return; S.fl.filed = 1;
+    if (S.fl.filed) return; S.fl.filed = 1; if (UI.hit) UI.hit('life-end');
     const g = UI.gal(), e = SY.ending(S); g.e[e.id] = (g.e[e.id] || 0) + 1; for (const a of S.ach) g.a[a] = (g.a[a] || 0) + 1;
     g.l.unshift({ n: S.me.n, a: S.age, e: e.id, s: SY.score(S).n }); const keep = UI.rank(g).slice(0, 10); g.l = g.l.filter((x, i) => i < 30 || keep.includes(x)); store.set('gal', g);
   }
@@ -84,7 +84,7 @@
       ${sv && sv.alive ? btn('cont', undefined, L('Chơi tiếp: ', 'Continue: ') + esc(sv.me.n) + L(', ' + sv.age + ' tuổi', ', aged ' + sv.age)) : ''}
       ${btn('rand', undefined, L('Cuộc đời ngẫu nhiên', 'Random life'), sv && sv.alive ? 'alt' : '')}${btn('open', 'custom', L('Tự khai lý lịch', 'Choose your own start'), 'alt')}
       <div class="links"><button type="button" ${at('open', 'gallery')}>${L('Xếp hạng, bộ sưu tập', 'Ranking, collection')}</button><button type="button" ${at('open', 'method')}>${L('Phương pháp', 'Method')}</button><button type="button" ${at('open', 'sources')}>${L('Nguồn số liệu', 'Sources')}</button></div></div>
-      <p class="sm mut" style="text-align:center;padding-top:16px">${t(SY.FORMNOTE)}</p></main>`;
+      <p class="sm mut" style="text-align:center;padding-top:16px">${t(SY.FORMNOTE)}</p>${UI.lives ? UI.lives() : ''}</main>`;
   }
   UI.form = null;
   UI.panels.custom = function () {
@@ -127,7 +127,7 @@
   function fresh() { const v = evs(), old = {}; v.n++; for (const id in v.e) if (v.n - v.e[id] <= 3) old[id] = v.n - v.e[id]; store.set('ev', v); return old; }
   const begin = o => UI.start(SY.create(Object.assign({ old: fresh() }, o)));
   UI.fresh = fresh;
-  UI.start = S => { UI.S = S; UI.pv = UI.zn = undefined; UI.sht = 'prop'; UI.sg = UI.ptp = UI.af = 0; UI.wl = null; UI.pan = UI.res = null; UI.allYears = false; UI.scr = {}; UI.w = null; lastMain = ''; UI.save(); UI.draw(); };
+  UI.start = S => { UI.S = S; UI.pv = UI.zn = undefined; UI.sht = 'prop'; UI.sg = UI.ptp = UI.af = 0; UI.wl = null; UI.pan = UI.res = null; UI.allYears = false; UI.scr = {}; UI.w = null; lastMain = ''; UI.save(); UI.draw(); if (UI.hit) UI.hit('life-start'); };
   const settle = () => { const S = UI.S; if (S) noted(S); if (S && !S.alive) { bury(S); UI.pan = null; } UI.save(); UI.draw(); if (S && S.alive) { const l = document.querySelector('.feed .yr:last-child'); if (l) { const y = l.getBoundingClientRect().top + window.scrollY - document.querySelector('.top').offsetHeight - 4; window.scrollTo({ top: y, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); } } };
   Object.assign(on, {
     rand: () => begin({}), cont: () => { UI.S = store.get('save'); if (UI.S) SY.kinFix(UI.S); UI.draw(); },
@@ -160,7 +160,7 @@
     } catch (e) { app().innerHTML = `<main class="start grid"><div class="cover"><h1>Sơ Yếu Lý Lịch</h1><p>${L('Không tải được dữ liệu. Kiểm tra mạng rồi thử lại.', 'The data did not load. Check your connection and try again.')}</p>${btn('reload', undefined, L('Tải lại', 'Reload'))}</div></main>`; on.reload = () => location.reload(); return; }
     if (saved && saved.k !== undefined) UI.k = saved.k ? 1 : 0;
     if (saved && saved.S && saved.S.v === 1) { UI.S = saved.S; SY.kinFix(UI.S); }
-    UI.draw();
+    UI.draw(); if (UI.count) UI.count.load();
   };
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-a]');
