@@ -161,14 +161,14 @@
   }
 
   /* ---------- money ---------- */
-  SY.rateOf = k => ({ cons: real(ECO.consNom), home: real(ECO.homeNom), noxh: real(ECO.nhxhNom), stu: Math.max(0, real(ECO.stuNom)), stem: Math.max(0.005, real(ECO.stemNom)), biz: real(ECO.consNom - 0.05), firm: real(0.09), policy: Math.max(0.005, real(0.066)), car: real(ECO.homeNom + 0.01) }[k] || 0.08);
+  SY.rateOf = k => ({ cons: real(ECO.consNom), home: real(ECO.homeNom), noxh: real(ECO.nhxhNom), stu: Math.max(0, real(ECO.stuNom)), stem: Math.max(0.005, real(ECO.stemNom)), biz: real(ECO.consNom - 0.05), firm: real(0.09), policy: Math.max(0.005, real(0.066)), car: real(ECO.homeNom + 0.01), duhoc: real(ECO.homeNom + 0.01) }[k] || 0.08);
   SY.borrow = function (S, k, amt, yrs, why) {
     amt = Math.round(amt);
     if (amt <= 0) return;
     const rate = SY.rateOf(k);
     S.loans.push({ k, bal: amt, rate, yrs, why: why || null });
   };
-  const LOAN = { cons: ['Vay tiêu dùng', 'Consumer loan'], home: ['Vay mua nhà', 'Home loan'], noxh: ['Vay nhà ở xã hội', 'Social housing loan'], stu: ['Vay sinh viên', 'Student loan'], stem: ['Vay sinh viên STEM', 'STEM student loan'], biz: ['Vay kinh doanh', 'Business loan'], policy: ['Vay Ngân hàng Chính sách', 'Policy bank loan'], car: ['Vay mua xe', 'Car loan'] };
+  const LOAN = { cons: ['Vay tiêu dùng', 'Consumer loan'], home: ['Vay mua nhà', 'Home loan'], noxh: ['Vay nhà ở xã hội', 'Social housing loan'], stu: ['Vay sinh viên', 'Student loan'], stem: ['Vay sinh viên STEM', 'STEM student loan'], biz: ['Vay kinh doanh', 'Business loan'], policy: ['Vay Ngân hàng Chính sách', 'Policy bank loan'], car: ['Vay mua xe', 'Car loan'], duhoc: ['Vay du học', 'Study abroad loan'] };
   SY.LOAN = LOAN;
 
   function rentMonth(S) {
@@ -200,7 +200,7 @@
 
   function moneyYear(S) {
     const g = G(S), adult = S.age >= 19 && !S.edu.uni && !S.mil && !S.jail && S.edu.lv !== 'voc' && (S.job || S.biz || S.ret || S.fl.moved || S.age >= 23 || g.spouse);
-    const led = { inc: 0, out: 0, items: [] };
+    const led = { inc: S.star && S.star.last && S.star.last.a === S.age ? Math.max(0, S.star.last.net) : 0, out: 0, items: [] };
     /* lợi suất tài sản tài chính, giá thực */
     if (S.inv.dep > 0) S.inv.dep = Math.round(S.inv.dep * (1 + real(ECO.depNom)));
     const rs = S.mk.stock, rg = Math.max(-0.4, ECO.gold[0] + ECO.gold[1] * rn(S));
@@ -222,13 +222,15 @@
     }
     if (adult) {
       const c = costs(S), sp = g.spouse;
+      /* học hoặc làm ở nước ngoài: phần ăn ở của mình đã tính trong chi phí bên đó, ở nhà chỉ còn vợ chồng con cái */
+      if (S.abroad && S.abroad.st) { const f = sp ? 0.42 : 0; c.total -= Math.round(c.live * (1 - f)); c.live = Math.round(c.live * f); if (!sp && !g.kids.length) { c.total -= c.rent; c.rent = 0; } }
       if (sp && sp.net) { S.cash += sp.net; led.inc += sp.net; }
       S.cash -= c.total; led.out += c.total; led.c = c;
       S.lastCost = c;
     }
     /* trả nợ */
     for (const l of S.loans) {
-      const grace = (l.k === 'stu' || l.k === 'stem') && (S.edu.uni || S.gradAge !== undefined && S.age - S.gradAge < 1);
+      const grace = (l.k === 'stu' || l.k === 'stem' || l.k === 'duhoc') && (S.edu.uni || S.abroad && S.abroad.st === 1 || S.gradAge !== undefined && S.age - S.gradAge < 1);
       if (grace) continue;
       const pay = Math.min(law.annuity(l.bal, l.rate, l.yrs), Math.round(l.bal * (1 + l.rate)));
       S.cash -= pay; led.out += pay; l.paid = pay;
@@ -277,7 +279,7 @@
     const fam = S.rel.filter(r => r.alive && r.role !== 'friend');
     const cl = fam.length ? fam.reduce((s, r) => s + r.c, 0) / fam.length : 35;
     const tj = 56 + (cl - 58) * 0.22 + (g.partner ? 4 : S.age > 27 ? -3 : 0) + (g.kids.length ? 3 : 0) + [-6, 0, 5][S.life - 1] * (S.age >= 22 ? 1 : 0)
-      - (S.eff === 2 ? 6 : 0) + (S.eff === 0 ? 3 : 0) - (S.fl.broke ? 9 : 0) + (S.st.hp - 60) * 0.12 + (S.job && S.age > 21 ? 2 : S.age > 24 && S.age < 60 && !S.biz && !S.edu.uni ? -8 : 0);
+      - (S.eff === 2 ? 6 : 0) + (S.eff === 0 ? 3 : 0) - (S.fl.broke ? 9 : 0) + (S.st.hp - 60) * 0.12 + (S.job && S.age > 21 ? 2 : S.age > 24 && S.age < 60 && !S.biz && !S.edu.uni && !SY.starFt(S) && !(S.abroad && S.abroad.st) ? -8 : 0);
     S.st.joy = clamp(S.st.joy + (tj - S.st.joy) * 0.3 + rn(S) * 4);
     S.st.rep = clamp(S.st.rep + (50 - S.st.rep) * 0.065);
     if (S.age > 45) S.st.iq = clamp(S.st.iq - (S.age > 68 ? 0.7 : 0.15));
@@ -364,6 +366,7 @@
     SY.schoolYear(S);
     SY.marketYear(S);
     SY.workYear(S);
+    SY.starYear(S);
     if (S.age >= 18) moneyYear(S); else SY.pocket(S);
     SY.familyYear(S);
     SY.sinYear(S);

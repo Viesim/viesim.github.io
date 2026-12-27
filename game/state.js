@@ -166,7 +166,7 @@
     S.uboard = { y: S.age, l: l.slice(0, 12) };
     return S.uboard.l;
   };
-  SY.unitOdds = (S, b) => { const d = SY.topDeg(S); return clamp(0.46 + (S.st.iq - 60) / 120 + (d && d.gpa ? (d.gpa - 2.8) * 0.2 : 0) + (S.st.rep - 50) / 300 + (b.prov === S.me.bp ? 0.06 : 0) - (b.un ? SY.lecHard(S, b) : 0) + SY.awUnit(S, b.u), 0.08, 0.93); };
+  SY.unitOdds = (S, b) => { const d = SY.topDeg(S); return clamp(0.46 + (S.st.iq - 60) / 120 + (d && d.gpa ? (d.gpa - 2.8) * 0.2 : 0) + (S.st.rep - 50) / 300 + (b.prov === S.me.bp ? 0.06 : 0) - (b.un ? SY.lecHard(S, b) : 0) + SY.awUnit(S, b.u) + SY.prUnit(S), 0.08, 0.93); };
   /* lương nếu trúng tuyển, tính bằng bằng cấp hiện có */
   SY.unitPrev = function (S, b) { const o = S.job; S.job = { k: 'unit', u: b.u, n: b.n, un: b.un, prov: b.prov, hs: 1, bac: UNIT[b.u].s, by: 0, vk: 0, hang: 3, y: 0, perf: 58, rate: [] }; const v = SY.grossMonth(S), q = SY.payOf(S).parts || {}; S.job = o; return { v, est: !!(q.est || (q.add && q.by === undefined)) }; };
   /* lương khởi điểm của chuyên viên mới, trước thuế */

@@ -49,14 +49,14 @@
   SY.payK = P => P.big ? 1 : P.city ? 0.82 : 0.7;
   /* một tin tuyển: nghề o ở doanh nghiệp e (null là cơ sở địa phương) */
   function offer(S, o, e) {
-    const D = SY.D, deg = SY.topDeg(S);
+    const D = SY.D;
     const loc = e === null ? S.me.p : D.emp[e].prov;
     const P = D.prov[loc];
     const was = (S.top || {})[o.id], lv0 = Math.min(lvOf(S.xp[o.id] || 0), was === undefined ? 1 : was);
     /* từng làm giám đốc trở lên thì đôi khi được mời vào ghế tương đương, cao nhất là phó tổng */
     const lv = lv0 === 4 && was > 4 && e !== null && chance(S, 0.35) ? Math.min(was, 6) : lv0, rg = range(o, lv, e); if (!rg) return null;
     const [lo, hi] = rg.r, k = e === null ? 0.95 : { fdi: 1.05, private: 1, soe: 0.97 }[D.emp[e].k] || 1;
-    const pr = deg && deg.pr !== undefined && lv <= 1 ? 0.94 + deg.pr * 0.14 : 1;
+    const po = SY.prOf(S), pr = po !== null && lv <= 1 ? SY.prPay(po) : 1;      // tên trường: chỉ tính cho lương khởi điểm (ước tính)
     const rp = e === null || lv > 4 ? 1 : D.emp[e].rp || 1, est = lv > 4 || (o.est || []).includes(rg.lv) || (e !== null && !!D.emp[e].gk) || rp !== 1 || SY.awPay(S, o, rg.lv) > 1;
     const aw = SY.awPay(S, o, rg.lv);                // giải thưởng: lương khởi điểm cao hơn (ước tính)
     let gross = (lo + (hi - lo) * (0.05 + rnd(S) * 0.55)) * adK(o, rg.lv) * k * pr * rp * aw * (SY.payK(P));
@@ -70,7 +70,7 @@
     if (!SY.canWork(S)) return [];
     if (S.board && S.board.y === S.age) return S.board.l;
     const D = SY.D, out = [], occs = D.occ.filter(o => !o.off && o.id !== 'farmer' && qualifies(S, o));
-    const deg = SY.topDeg(S), used = {};
+    const deg = SY.topDeg(S), po = SY.prOf(S), used = {};
     const wt = o => {
       let w = 1;
       if (deg && o.f.includes(deg.f)) w *= 9;
@@ -83,7 +83,7 @@
     while (out.length < 9 && guard++ < 80 && occs.length) {
       const o = wpick(S, occs, wt); if (!o) break;
       const emps = D.empBy[o.id] || [];
-      const e = emps.length ? wpick(S, emps, i => { const x = D.emp[i]; if (x.k === 'unit' || (MEDIC.includes(o.id) && !SY.medEmp(x))) return 0; const here = x.prov === S.me.p, home = x.prov === S.me.bp; return (here ? 5 : home ? 3 : D.prov[x.prov] && D.prov[x.prov].big ? 1.6 : 0.6) * (out.some(b => b.e === i) ? 0.1 : 1); }) : null;
+      const e = emps.length ? wpick(S, emps, i => { const x = D.emp[i]; if (x.k === 'unit' || (MEDIC.includes(o.id) && !SY.medEmp(x))) return 0; const here = x.prov === S.me.p, home = x.prov === S.me.bp; return (here ? 5 : home ? 3 : D.prov[x.prov] && D.prov[x.prov].big ? 1.6 : 0.6) * SY.prSee(po, x) * (out.some(b => b.e === i) ? 0.1 : 1); }) : null;
       const x = offer(S, o, e); if (!x) { guard += 3; continue; }
       used[o.id] = (used[o.id] || 0) + 1; out.push(x);
     }
@@ -94,7 +94,7 @@
     const o = SY.D.occ[b.o], deg = SY.topDeg(S);
     let p = 0.62 + (S.st.iq - 55) / 130 + (S.st.rep - 50) / 250 - b.diff * 0.32;
     if (deg && deg.gpa) p += (deg.gpa - 2.9) * 0.16;
-    if (deg && deg.pr !== undefined && b.lv < 2) p += (deg.pr - 0.5) * 0.22;
+    const po = SY.prOf(S); if (po !== null) p += SY.prOdds(po, b.lv);   // tên trường: overseas.js
     if (b.k === 'fdi') p += S.fl.ielts ? 0.06 : -0.09;
     if (b.k === 'soe') p -= 0.1;
     if (b.lv > 4) p -= 0.3;
@@ -189,7 +189,7 @@
       else { g.fx({ joy: -6, hp: -2 }); S.d = null; log(S, ['Một năm trong trại giam. Bạn học đóng bàn ghế và đếm ngày.', 'A year in prison. You learn to make furniture and count days.'], 'gov'); return; }
     }
     if (S.mil) return milYear(S, g);
-    if (S.abroad) return abroadYear(S, g);
+    if (S.abroad) return S.abroad.st ? SY.osYear(S, g) : abroadYear(S, g);
     if (S.ret) { const v = S.ret.pen * 12; if (v) { S.cash += v; S.tot.pens += v; } }
     if (S.age >= LAW.socialAge && !(S.ret && S.ret.pen >= LAW.socialPension)) {
       const v = LAW.socialPension * 12; S.cash += v; S.tot.pens += v;

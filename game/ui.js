@@ -109,7 +109,7 @@
 
   /* ---------- life ---------- */
   /* a nudge, so that nobody drifts through life without noticing the job board */
-  const idle = S => S.q.length || S.age < 18 || S.job || S.biz || S.ret || !SY.canWork(S) || S.age >= SY.LAW.retire[S.me.sex] ? '' : `<div class="idle"><p>${L('Bạn đang không có việc làm.', 'You have no job right now.')}</p>${btn('open', 'jobs|emp', L('Xem bảng tuyển dụng', 'See the job board'), 's')}</div>`;
+  const idle = S => S.q.length || S.age < 18 || S.job || S.biz || S.ret || SY.starFt(S) || !SY.canWork(S) || S.age >= SY.LAW.retire[S.me.sex] ? '' : `<div class="idle"><p>${L('Bạn đang không có việc làm.', 'You have no job right now.')}</p>${btn('open', 'jobs|emp', L('Xem bảng tuyển dụng', 'See the job board'), 's')}</div>`;
   const wayBox = S => !S.way || S.jail || S.q.length ? '' : `<div class="idle"><p>${L('Bạn đang trên đường ', 'You are on the road of ')}${t(SY.WAY[S.way.k].t)}, ${L('năm thứ ' + (S.way.n + 1) + '. Càng lâu càng nguy hiểm và càng khó quay lại.', 'year ' + (S.way.n + 1) + '. The longer it lasts, the deadlier it gets and the harder it is to leave.')}</p>${S.yr.a_quaylai ? '' : btn('do', 'quaylai', L('Tìm đường quay lại', 'Find a way back'), 's')}</div>`;
   function lifeScreen(S) {
     const nw = S.cash, all = UI.allYears ? S.log : S.log.slice(-24);

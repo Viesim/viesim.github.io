@@ -70,6 +70,14 @@ function play(seed, mode, opt) {
       if (!S.job && (mode === 'random' || R() < 0.12)) for (const k of ['hkd', 'cty']) { const l = SY.bizList(S, k).filter(x => !x.why.length); if (l.length && R() < 0.2 && !S.biz) SY.openBiz(S, k, l[pickI(l.length)].i); }
       if (!S.job && !S.biz && R() < 0.15) { const l = SY.abroadList(S).filter(x => !x.why.length); if (l.length) SY.applyAbroad(S, l[pickI(l.length)].c); }
     }
+    /* studying abroad, and a career in front of an audience */
+    { const lv = SY.osLevels(S); if (lv.length && R() < (mode === 'random' ? 0.5 : 0.2)) { const l = lv[pickI(lv.length)]; if (!S.fl.ielts) { SY.doAct(S, 'ielts'); drain(); }
+      for (let n = 0; n < 4; n++) { const i = pickI(SY.OSU.length), gs = SY.osGovs(S, SY.OSU[i], l), k = R() < 0.4 && gs.length ? gs[pickI(gs.length)] : ''; checkText(SY.osApplyOff(S, i, l, k), 'osoff'); const r = SY.osApply(S, i, l, SY.OSF[pickI(SY.OSF.length)], k); if (r) { checkText(r.t, 'osApply'); stat.osa = 1; } }
+      const o = SY.osOffers(S).find(o => !SY.osGoOff(S, o)); if (o && S.edu.lv !== 'high' && R() < 0.6) { checkText(SY.osGo(S, o).t, 'osGo'); stat.os = 1; } } }
+    if (S.abroad && S.abroad.st === 1) stat.os = 1;
+    if (!SY.starOff(S)) { if (!S.star && S.age < 40 && R() < (mode === 'random' ? 0.04 : 0.008)) checkText((SY.starStart(S, R() < 0.5 ? 'sing' : 'tik') || {}).t, 'star');
+      if (S.star) { stat.star = 1; const w = S.star.tik ? 'tik' : 'sing'; if (!S.star.ft && R() < 0.1) checkText((SY.starFull(S, w) || {}).t, 'full'); for (let n = 0; n < SY.starCap(S); n++) { const l = SY.starActs(S, w); l.forEach(a => { checkText(a.l, a.id); checkText(a.s, a.id); checkText(a.off, a.id); }); const k = l.filter(a => !a.off && (mode === 'random' || !a.x)); if (k.length && !S.q.length) { const r = SY.doStar(S, w, k[pickI(k.length)].id); if (r) checkText(r.t, 'star'); drain(); if (!S.alive || !S.star || SY.starOff(S)) break; } } if (S.star && S.star.ft && R() < 0.05) SY.starPart(S); } }
+    if (!S.alive) break;
     if (mode === 'civil' && S.job && S.job.k !== 'civil' && S.age < 32) for (let i = 0; i < SY.civilBoard(S).length && S.job.k !== 'civil'; i++) { SY.startCivil(S, i); drain(); }
     if (S.job && S.job.k === 'civil') for (const a of SY.civilActs(S)) if (!a.off && (mode === 'civil' || R() < 0.3)) SY.doCivil(S, a.id);
     if (SY.isLec(S)) for (let n = 0; n < 3; n++) { const l = SY.schActs(S); l.forEach(a => { checkText(a.l, a.id); checkText(a.s, a.id); checkText(a.off, a.id); }); SY.schChecks(S).forEach(c => checkText(c.t, 'sch')); const k = l.filter(a => !a.off); if (k.length && R() < 0.6) { const r = SY.doSch(S, k[pickI(k.length)].id); if (r) checkText(r.t, 'sch'); drain(); if (!S.alive || !SY.isLec(S)) break; } }

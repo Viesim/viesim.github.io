@@ -64,7 +64,7 @@
   /* lương đề nghị cho người mới ra trường: tối đa cao hơn 15% */
   SY.awPay = (S, o, lv) => lv <= 1 ? 1 + Math.min(0.15, SY.awP(S, o) * 0.03) : 1;
   /* số công ty được hỏi thẳng trong một năm */
-  SY.askMax = S => SY.awP(S) >= 1.5 ? 3 : 1;
+  SY.askMax = S => SY.awP(S) >= 1.5 ? 3 : (SY.prOf(S) || 0) >= 0.9 ? 2 : 1;
   /* viện, trường học tuyển người */
   SY.awUnit = (S, u) => /^(gv|ncv)/.test(u) ? Math.min(0.12, SY.awP(S) * 0.03) : 0;
   /* thư mời sau khi tốt nghiệp: ba nơi trả cao nhất trong số các công ty có tiếng, đúng ngành của giải */

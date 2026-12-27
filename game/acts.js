@@ -101,7 +101,7 @@
     const g = SY.G(S);
     return A.filter(a => S.age >= a.a[0] && S.age <= a.a[1] && (!a.if || a.if(S, g))).map(a => {
       const c = val(a.cost, S, g) || 0, poor = c && !(a.fam && kid(S)) && S.cash + S.inv.dep < c, done = !!S.yr['a_' + a.id];
-      const off = done ? ['Đã làm năm nay', 'Done this year'] : S.jail ? ['Không làm được lúc này', 'Not possible right now'] : S.mil || S.abroad ? (a.cat === 'pap' || a.cat === 'edu' ? ['Không làm được lúc này', 'Not possible right now'] : null) : null;
+      const off = done ? ['Đã làm năm nay', 'Done this year'] : S.jail ? ['Không làm được lúc này', 'Not possible right now'] : S.mil || S.abroad ? (a.cat === 'pap' || (a.cat === 'edu' && !(S.abroad && S.abroad.st)) ? ['Không làm được lúc này', 'Not possible right now'] : null) : null;
       return { id: a.id, cat: a.cat, l: val(a.l, S, g), s: val(a.s, S, g), cost: c, free: !!a.free, opts: a.opts || null, off: off || (poor ? ['Không đủ tiền', 'Not enough money'] : !a.free && SY.actsLeft(S) <= 0 ? ['Hết lượt trong năm', 'No free time left this year'] : null) };
     });
   };

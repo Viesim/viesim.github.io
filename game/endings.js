@@ -20,6 +20,8 @@
     ['chutich', ['Người đánh cồng', 'The one who rang the gong'], ['Đưa công ty lên sàn, vẫn ăn cơm bụi.', 'Took the company public and still ate at the street stall.'], S => ach(S, 'lensan')],
     ['doanhnhan', ['Chủ doanh nghiệp', 'Company founder'], ['Từng trả lương cho người khác trước khi trả cho mình.', 'Paid everyone else before paying yourself.'], S => ach(S, 'doanhnhan') || yrs(S, h => h.k === 'cty') >= 12],
     ['tgd', ['Người ngồi ghế cuối hành lang', 'The office at the end of the corridor'], ['Bắt đầu bằng việc pha trà, kết thúc bằng chữ ký cuối cùng.', 'Began by making the tea and ended with the final signature.'], S => ach(S, 'tgd')],
+    ['casi', ['Giọng hát một thời', 'The voice of an era'], ['Đám cưới nào trong xóm cũng mở bài của bạn, thường là sai tông.', 'Every wedding on the street plays your song, usually in the wrong key.'], S => ach(S, 'casi')],
+    ['trieufollow', ['Người triệu theo dõi', 'A million followers'], ['Một triệu người bấm theo dõi, bốn mươi người tới viếng, và bốn mươi người ấy biết bạn ghét hành.', 'A million followed. Forty came to say goodbye, and those forty knew you hated onions.'], S => ach(S, 'trieufollow')],
     ['dungdau', ['Người giữ chìa khóa cổng', 'Keeper of the front gate key'], ['Đến sớm nhất, về muộn nhất, thuộc tên cả bác bảo vệ lẫn con mèo.', 'First in, last out, and on first-name terms with the guard and the cat.'], S => ach(S, 'dungdau')],
     ['daibieu', ['Đại biểu của dân', "The people's deputy"], ['Vẫn giữ cuốn sổ ghi ý kiến cử tri, chữ nhỏ và dày.', 'Still keeps the notebook of voters\' complaints, in small dense writing.'], S => had(S, 'dep_q')],
     ['giaosu', ['Giáo sư', 'Professor'], ['Học trò đứng kín hai dãy ghế, có người bay về từ nửa vòng trái đất.', 'Former students filled two rows, some flown in from the far side of the world.'], S => ach(S, 'gs')],
@@ -30,6 +32,7 @@
     ['liemkhiet', ['Hai bàn tay sạch', 'Clean hands'], ['Trả lại nhiều phong bì tới mức người ta thôi gửi.', 'Returned so many envelopes that people stopped sending them.'], S => (S.fl.clean || 0) >= 8 && !S.fl.sins],
     ['congchuc', ['Công bộc', 'Civil servant for life'], ['Con dấu, chồng hồ sơ và phích nước, đủ một đời.', 'A stamp, a stack of files and a thermos: a whole life.'], S => yrs(S, h => h.k === 'civil') >= 18],
     ['quaydau', ['Người quay đầu', 'The one who turned back'], ['Từng rẽ sai, và tự đi bộ về.', 'Took a wrong turn, and walked all the way home.'], S => S.fl.wayout !== undefined && !S.fl.record && S.age >= 50],
+    ['duhocsinh', ['Người đi rồi về', 'The one who left and came back'], ['Mang về một tấm bằng, một nồi cơm điện và thói quen xếp hàng.', 'Brought back a diploma, a rice cooker and the habit of queueing.'], S => ach(S, 'duhocsinh') && !S.abroad],
     ['xaque', ['Người đi xa', 'The one who went abroad'], ['Tiền gửi về xây được nhà. Nhà có tiếng cười vọng qua điện thoại.', 'The money built a house. The laughter in it came by phone.'], S => (S.fl.abroadYrs || 0) >= 5],
     ['chuquan', ['Chủ quán đầu ngõ', 'Shopkeeper on the corner'], ['Nhớ mặt từng khách, nhớ cả nợ của từng khách.', 'Knew every face on the street, and every tab.'], S => yrs(S, h => h.k === 'hkd') >= 12],
     ['truongtho', ['Cụ cao tuổi nhất xóm', 'Oldest on the street'], ['Bí quyết: ngủ sớm, ăn ít mặn, không đọc bình luận.', 'The secret: early nights, less salt, no comment sections.'], S => S.age >= 95],
@@ -49,7 +52,8 @@
     hsg: ['Giải học sinh giỏi quốc gia', 'National olympiad prize'], olyqt: ['Huy chương Olympic quốc tế', 'International olympiad medal'], olpsv: ['Giải Olympic sinh viên', 'Student olympiad prize'], ioai: ['Huy chương Olympic AI quốc tế', 'International AI olympiad medal'], olpai: ['Giải Olympic AI sinh viên', 'Student AI olympiad prize'], icpc: ['Dự chung kết thế giới ICPC', 'ICPC World Finalist'], thukhoa: ['Tốt nghiệp loại xuất sắc', 'Graduated with highest honours'], tiensi: ['Bảo vệ luận án tiến sĩ', 'Earned a doctorate'], pgs: ['Phó giáo sư', 'Associate professor'], gs: ['Giáo sư', 'Professor'], truonglab: ['Trưởng phòng thí nghiệm', 'Head of a laboratory'], hocbong: ['Học bổng 100% học phí', 'A 100% tuition scholarship'],
     xuatngu: ['Hoàn thành nghĩa vụ quân sự', 'Completed military service'], congchuc: ['Đỗ công chức', 'Passed the civil service exam'], lanhdao: ['Giữ chức vụ lãnh đạo', 'Held a leadership post'], caocap: ['Cán bộ cấp cao', 'Reached the top tier of government'],
     daibieu: ['Trúng cử đại biểu', 'Elected as a deputy'], tuong: ['Lên hàm tướng', 'Promoted to general'], quanly: ['Lên quản lý', 'Became a manager'], giamdoc: ['Ngồi ghế giám đốc', 'Made director'], tgd: ['Tổng giám đốc', 'Chief executive'], dungdau: ['Đứng đầu một đơn vị công', 'Headed a public institution'], doanhnhan: ['Công ty vượt 30 tỷ doanh thu', 'Company revenue above 30bn'],
-    noitiep: ['Nối tiếp một đời', 'Carried on the family'], nha: ['Mua được nhà', 'Bought a home'], docdac: ['Trúng giải đặc biệt', 'Won the lottery top prize'], ket_hon: ['Làm đám cưới', 'Held a wedding'], lambome: ['Lên chức bố mẹ', 'Became a parent'], ongba: ['Lên chức ông bà', 'Became a grandparent'], codong: ['Danh mục chứng khoán trên 10 tỷ', 'Share portfolio above 10bn'], chuoi: ['Mở năm chi nhánh', 'Opened five branches'], lensan: ['Đưa công ty lên sàn', 'Took a company public'], luonghuu: ['Cầm sổ hưu', 'Drew a pension']
+    noitiep: ['Nối tiếp một đời', 'Carried on the family'], nha: ['Mua được nhà', 'Bought a home'], docdac: ['Trúng giải đặc biệt', 'Won the lottery top prize'], ket_hon: ['Làm đám cưới', 'Held a wedding'], lambome: ['Lên chức bố mẹ', 'Became a parent'], ongba: ['Lên chức ông bà', 'Became a grandparent'], codong: ['Danh mục chứng khoán trên 10 tỷ', 'Share portfolio above 10bn'], chuoi: ['Mở năm chi nhánh', 'Opened five branches'], lensan: ['Đưa công ty lên sàn', 'Took a company public'], luonghuu: ['Cầm sổ hưu', 'Drew a pension'],
+    casi: ['Thành ca sĩ hạng A', 'Became an A-list singer'], trieufollow: ['Một triệu người theo dõi', 'A million followers'], liveshow: ['Liveshow kín chỗ', 'Sold out your own concert'], duhocsinh: ['Lấy bằng ở nước ngoài', 'Earned a degree abroad'], hbcp: ['Học bổng chính phủ toàn phần', 'A full government scholarship']
   };
 
   /* ---------- describing where someone is in life ---------- */
@@ -71,8 +75,10 @@
     if (S.sin && S.sin.run !== undefined) return ['Đang trốn truy nã', 'On the run'];
     if (SY.wayOut(S)) return ['Theo giang hồ', 'Running with a gang'];
     if (S.mil) return ['Đang làm nghĩa vụ quân sự', 'Doing military service'];
+    if (S.abroad && S.abroad.st) return S.abroad.st === 1 ? X('Du học {n}, {c}', 'Studying at {n}, {c}', { n: SY.OSU[S.abroad.sc].n, c: SY.OSC[S.abroad.ct].t }) : X('{o} ở {c}', '{o} in {c}', { o: [SY.D.occ[S.abroad.o].vi, SY.D.occ[S.abroad.o].en], c: SY.OSC[S.abroad.ct].t });
     if (S.abroad) return X('Đang làm việc ở {n}', 'Working in {n}', { n: SY.ABROAD[S.abroad.c].t });
     if (S.job) { const a = SY.jobTitle(S.job), b = SY.jobPlace(S.job); return [a[0] + ' · ' + b[0], a[1] + ' · ' + b[1]]; }
+    if (SY.starFt(S)) { const w = S.star.ft; return X('{t} · {n} người theo dõi', '{t} · {n} followers', { t: SY.starTier(S, w), n: SY.fans(S.star[w].f) }); }
     if (S.biz) { const t = SY.bizName(S.biz); return X('Chủ {t}', 'Owner, {t}', { t: SY.low(t) }); }
     if (e.uni) { const n = SY.uniName(e.uni); return [n.m[0] + ' · ' + n.u[0], n.m[1] + ' · ' + n.u[1]]; }
     if (e.voc) return [e.voc.n[0] + ' · ' + e.voc.sn[0], e.voc.n[1] + ' · ' + e.voc.sn[1]];
@@ -87,6 +93,8 @@
     if (h.k === 'civil') return [['Công chức', 'Civil servant'], h.n];
     if (h.k === 'unit') return [SY.UNIT[h.u].t, h.n];
     if (h.k === 'army' || h.k === 'police') return [['Sĩ quan', 'Officer'], h.n];
+    if (h.k === 'star') return [SY.STARK[h.w], ['Tự do', 'Self-employed']];
+    if (h.k === 'os') { const s = SY.OSU[h.sc], c = SY.OSC[s.c].t; return h.w ? [[SY.D.occ[h.o].vi, SY.D.occ[h.o].en], c] : [X('Du học {l}', 'Study abroad, {l}', { l: SY.low(SY.OSLV[h.lv]) }), s.n]; }
     if (h.k === 'abroad') return [['Lao động ngoài nước', 'Worker abroad'], SY.ABROAD[h.c].t];
     if (h.k === 'hkd' || h.k === 'cty') return [['Chủ cơ sở', 'Owner'], (h.k === 'hkd' ? SY.BIZ : SY.CO)[h.b].t];
     const o = SY.D.occ[h.o]; return [[o.vi, o.en], cap(SY.empName(h))];
