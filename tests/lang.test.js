@@ -12,7 +12,7 @@ const show = () => { UI.draw(); return els.over.innerHTML; };
 test('the switch is on the cover, in the header, and on every open sheet', () => {
   UI.S = null; UI.pan = null; UI.draw(); assert.equal(n(els.app.innerHTML), 1);
   const S = UI.S = life(1, 30); UI.draw(); assert.equal(n(els.app.innerHTML), 1); assert.equal(els.over.innerHTML, '');
-  for (const id of ['work', 'money', 'rel', 'act', 'biz', 'award', 'star', 'method', 'sources', 'gallery', 'tree', 'quit']) { UI.pan = { id }; assert.equal(n(show()), 1, id); } UI.pan = { id: 'menu' }; assert.equal(n(show()), 2);
+  for (const id of ['work', 'money', 'rel', 'act', 'biz', 'award', 'star', 'trait', 'method', 'sources', 'gallery', 'tree', 'quit']) { UI.pan = { id }; assert.equal(n(show()), 1, id); } UI.pan = { id: 'menu' }; assert.equal(n(show()), 2);
   UI.pan = null; SY.enqueue(S, 'm_ratruong'); assert.equal(n(show()), 1, 'question'); S.q = []; UI.res = { title: ['a', 'b'], text: ['a', 'b'] }; assert.equal(n(show()), 1, 'result'); UI.res = null;
   S.edu.lv = 'high'; S.edu.grade = 12; SY.enqueue(S, 'm_monthi'); assert.equal(n(show()), 1, 'exam subjects'); S.q = []; S.alive = false; S.endAge = 30; UI.draw(); assert.equal(n(els.app.innerHTML), 1, 'the end');
 });

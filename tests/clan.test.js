@@ -12,7 +12,7 @@ function rich(age) {
   add('father', age + 25, { n: dad.n, sex: 'M', alive: false, bl: 1, dy: 2068 }); add('mother', Math.max(age + 24, 74), { sex: 'F' });
   add('sib', age + 4, { sex: 'M', c: 30 }); add('sib', age - 3, { sex: 'F', c: 30 });
   add('child', 5); add('child', 12); add('child', 16); add('child', 24); add('child', 35, { wed: 1, sp: { n: 'Trần Dâu', sex: 'F', age: 33 }, gc: [{ n: 'Lê Bé', sex: 'F', age: 0 }, { n: 'Lê Cháu', sex: 'M', age: 9 }] });
-  S.assets.push({ k: 'home', v: 3e9, n: 'x', p: S.me.p }); return S;
+  S.assets.push({ k: 'home', v: 3e9, n: ['Nhà cũ', 'Old house'], p: S.me.p }); return S;
 }
 const live = () => { let S; for (let i = 1; i < 60; i++) { S = rich(40); if (SY.openBiz) break; } return S; };
 /* parameters a sequel or a scheduled story gets in play */

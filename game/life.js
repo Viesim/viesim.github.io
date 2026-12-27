@@ -36,7 +36,7 @@
           if (k === 'cash') { S.cash = Math.round(S.cash + o.cash); S.d.cash = (S.d.cash || 0) + Math.round(o.cash); }
           else if (S.st[k] !== undefined) {
             /* càng gần trần càng khó tăng */
-            const b = S.st[k], top = { joy: 66, rep: 57, iq: 60 }[k], up = o[k] > 0 && top && b > top ? o[k] * Math.max(0.05, Math.pow((100 - b) / (100 - top), 2)) : o[k];
+            const b = S.st[k], top = { joy: 66, rep: 57, iq: 60, fame: 45 }[k], v = k === 'rep' ? o[k] * SY.fameAmp(S, o[k]) : o[k], up = v > 0 && top && b > top ? v * Math.max(0.05, Math.pow((100 - b) / (100 - top), 2)) : v;
             S.st[k] = clamp(b + up, k === 'hp' ? 1 : 0, 100);
             S.d[k] = (S.d[k] || 0) + (S.st[k] - b);
           }
@@ -279,9 +279,9 @@
     const fam = S.rel.filter(r => r.alive && r.role !== 'friend');
     const cl = fam.length ? fam.reduce((s, r) => s + r.c, 0) / fam.length : 35;
     const tj = 56 + (cl - 58) * 0.22 + (g.partner ? 4 : S.age > 27 ? -3 : 0) + (g.kids.length ? 3 : 0) + [-6, 0, 5][S.life - 1] * (S.age >= 22 ? 1 : 0)
-      - (S.eff === 2 ? 6 : 0) + (S.eff === 0 ? 3 : 0) - (S.fl.broke ? 9 : 0) + (S.st.hp - 60) * 0.12 + (S.job && S.age > 21 ? 2 : S.age > 24 && S.age < 60 && !S.biz && !S.edu.uni && !SY.starFt(S) && !(S.abroad && S.abroad.st) ? -8 : 0);
+      - (S.eff === 2 ? 6 : 0) + (S.eff === 0 ? 3 : 0) - (S.fl.broke ? 9 : 0) + (S.st.hp - 60) * 0.12 + (S.job && S.age > 21 ? 2 : S.age > 24 && S.age < 60 && !S.biz && !S.edu.uni && !SY.starFt(S) && !(S.abroad && S.abroad.st) ? -8 : 0) + SY.fameJoy(S);
     S.st.joy = clamp(S.st.joy + (tj - S.st.joy) * 0.3 + rn(S) * 4);
-    S.st.rep = clamp(S.st.rep + (50 - S.st.rep) * 0.065);
+    SY.traitYear(S);                         // uy tín, nhan sắc, nổi tiếng: trait.js
     if (S.age > 45) S.st.iq = clamp(S.st.iq - (S.age > 68 ? 0.7 : 0.15));
   }
 

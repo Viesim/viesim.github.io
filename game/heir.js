@@ -98,6 +98,7 @@
     return n;
   };
   SY.kinFix = function (S) {
+    SY.traitInit(S);
     SY.mend(S);
     for (const r of of(S, 'child')) { if (r.wed && !r.sp) SY.mate(S, r); while ((r.gc || []).length < (r.gk || 0)) SY.grandkid(S, r, Math.max(0, r.age - 28 - 3 * (r.gc || []).length)); }
   };
@@ -189,7 +190,8 @@
     N.rel = []; N.pid = 0; N.log = [{ a, y: N.year, i: [] }];
     N.me.look = kid ? SY.relLook(S, r) : lookAs(S, me, 1);
     const iq = clamp((kid ? r.iq : 50 + ((r.iq || 50) - 50) * 0.45 + rn(N) * 11) + 0.65 * clamp(a - 6, 0, 14), 12, 96);
-    N.st = { hp: clamp(SY.expHp(a) + rn(N) * 7, 25, 98), joy: clamp(kid ? 46 + rn(N) * 6 : 55 + rn(N) * 6, 25, 90), iq, rep: clamp(50 + (S.st.rep - 50) * 0.3) };
+    N.st = { hp: clamp(SY.expHp(a) + rn(N) * 7, 25, 98), joy: clamp(kid ? 46 + rn(N) * 6 : 55 + rn(N) * 6, 25, 90), iq, rep: clamp(50 + (S.st.rep - 50) * 0.3), fame: Math.round(SY.fameOf(S) * 0.25) };
+    N.bg = N.bea = kid ? SY.beaHeir(S, r) : Math.round(clamp(50 + (SY.beaHeir(S, r) - 50) * 0.5)); SY.traitInit(N);
     N.fl.noSib = 1; if (a >= 1) N.seen.m_thoinoi = 1;
 
     /* nhà: cha mẹ, anh chị em, vợ chồng, con */

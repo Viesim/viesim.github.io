@@ -7,7 +7,7 @@
     father: ['Bố', 'Father'], mother: ['Mẹ', 'Mother'], partner: ['Người yêu', 'Partner'], friend: ['Bạn thân', 'Close friend'],
     sib: r => r.sex === 'M' ? ['Anh/em trai', 'Brother'] : ['Chị/em gái', 'Sister'],
     spouse: r => r.sex === 'M' ? ['Chồng', 'Husband'] : ['Vợ', 'Wife'],
-    child: r => r.sex === 'M' ? ['Con trai', 'Son'] : ['Con gái', 'Daughter']
+    child: r => r.ad !== undefined ? r.sex === 'M' ? ['Con trai nuôi', 'Adopted son'] : ['Con gái nuôi', 'Adopted daughter'] : r.sex === 'M' ? ['Con trai', 'Son'] : ['Con gái', 'Daughter']
   };
   SY.kin = r => typeof KIN[r.role] === 'function' ? KIN[r.role](r) : KIN[r.role];
 
@@ -26,7 +26,7 @@
     const age = clamp(S.age + ri(S, -4, 4), Math.max(16, S.age - 6), S.age + 9);
     const lvl = SY.hasDeg(S, 'dh') || S.edu.uni ? (chance(S, 0.72) ? 2 : 1) : (chance(S, 0.3) ? 2 : 1);
     const j = age >= 22 ? SY.rollJob(S, age, lvl) : null;
-    const r = person(S, 'partner', Object.assign({ n: SY.fullname(S, sex), sex, age, c: ri(S, 48, 72), job: j ? j.t : age >= 18 ? ['sinh viên', 'student'] : ['học sinh', 'pupil'], gross: j ? j.g : 0, since: S.age, lvl }, o || {}));
+    const r = person(S, 'partner', Object.assign({ n: SY.fullname(S, sex), sex, age, c: ri(S, 48, 72) + SY.beaWarm(S), job: j ? j.t : age >= 18 ? ['sinh viên', 'student'] : ['học sinh', 'pupil'], gross: j ? j.g : 0, since: S.age, lvl }, o || {}));
     S.rel.push(r);
     return r;
   };
@@ -64,7 +64,7 @@
       const c = person(S, 'child', { n: SY.kidName(S, dad.split(' ')[0], sex), sex, age: 0, c: ri(S, 78, 95), bp: S.me.p, co: sp ? sp.id : undefined, iq: clamp(50 + (S.st.iq - 50) * 0.45 + rn(S) * 13) });
       S.rel.push(c); names.push(c.n);
     }
-    const nth = S.rel.filter(r => r.role === 'child').length, once = LAW.ref * 2 * n;
+    const nth = S.rel.filter(r => r.role === 'child' && r.ad === undefined).length, /* chỉ đếm con đẻ */ once = LAW.ref * 2 * n;
     S.fl.preg = 0; S.cash += once;
     /* từ 1/1/2027: phụ nữ sinh đủ hai con trước 35 tuổi được hỗ trợ ít nhất 2 triệu đồng */
     const mum = S.me.sex === 'F' ? S.age : sp && sp.sex === 'F' ? sp.age : 99, two = nth >= 2 && nth - n < 2 && mum < 35 ? LAW.twoKids : 0;

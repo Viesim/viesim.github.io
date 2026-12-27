@@ -420,7 +420,7 @@
   SY.electionYear = S => (S.year - 2026) % 5 === 0 && S.year > 2026;
   SY.runFor = function (S, what, self) {
     const g = SY.G(S);
-    const base = { x: -0.2, p: -1.5, q: -3 }[what] - (self && what === 'q' ? 3.2 : self && what === 'p' ? 1.4 : 0) + (S.st.rep - 58) / 9 + (S.party && S.party.st === 'ct' ? 0.7 : 0) + (S.job && S.job.k === 'civil' && S.job.post ? 1.1 : 0) + (SY.hasDeg(S, 'ths') ? 0.4 : 0) - (self ? 1.9 : 0) - (S.fl.record ? 4 : 0);
+    const base = { x: -0.2, p: -1.5, q: -3 }[what] - (self && what === 'q' ? 3.2 : self && what === 'p' ? 1.4 : 0) + (S.st.rep - 58) / 9 + SY.fameVote(S) + (S.party && S.party.st === 'ct' ? 0.7 : 0) + (S.job && S.job.k === 'civil' && S.job.post ? 1.1 : 0) + (SY.hasDeg(S, 'ths') ? 0.4 : 0) - (self ? 1.9 : 0) - (S.fl.record ? 4 : 0);
     const p1 = 1 / (1 + Math.exp(-(base + 0.9))), p2 = 1 / (1 + Math.exp(-(base + 0.5)));
     const nm = { x: ['HĐND cấp xã', "the commune People's Council"], p: ['HĐND cấp tỉnh', "the provincial People's Council"], q: ['Quốc hội', 'the National Assembly'] }[what];
     if (!chance(S, p1)) { g.fx({ joy: -3 }); S.d = null; return X('Bạn {s} vào {n} nhưng dừng lại ở vòng hiệp thương.', 'You {s} for {n} but are dropped during the consultative conferences.', { s: self ? ['tự ứng cử', 'nominate yourself'] : ['được giới thiệu ứng cử', 'are nominated'], n: nm }); }

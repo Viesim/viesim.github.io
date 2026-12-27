@@ -129,6 +129,6 @@ test('property: centre costs more, prices follow the district table, land is tax
 });
 test('starting numbers can be set, and nothing else about the life changes', () => {
   const o = { seed: 77, prov: 0, q: 3, sex: 'F' }, a = SY.create(o), b = SY.create({ ...o, st: { hp: 90, joy: 60, iq: 200, rep: 5 }, tal: { toan: 2, van: -2, anh: 0, tn: 1, xh: 9 } });
-  assert.deepEqual(b.st, { hp: 90, joy: 60, iq: 95, rep: 10 }); assert.ok(Math.abs(b.tal.toan - 0.7) < 1e-9 && Math.abs(b.tal.xh - 0.7) < 1e-9 && Math.abs(b.tal.van + 0.7) < 1e-9); assert.equal(b.adj, 1); assert.equal(a.adj, undefined);
+  assert.deepEqual(b.st, { hp: 90, joy: 60, iq: 95, rep: 10, fame: 0, bea: b.bg }); assert.ok(Math.abs(b.tal.toan - 0.7) < 1e-9 && Math.abs(b.tal.xh - 0.7) < 1e-9 && Math.abs(b.tal.van + 0.7) < 1e-9); assert.equal(b.adj, 1); assert.equal(a.adj, undefined);
   for (const k of ['r', 'me', 'rel', 'fam']) assert.deepEqual(a[k], b[k], k);
 });

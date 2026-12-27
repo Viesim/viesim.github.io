@@ -50,7 +50,7 @@
   SY.starStart = function (S, w) {
     if (SY.starOff(S) || !SY.STARK[w] || (S.star && S.star[w]) || S.q.length) return null;
     const s = box(S), tl = clamp(rn(S), -2, 2);
-    s[w] = { a: S.age, f: ri(S, 40, 300), sk: clamp(24 + tl * 8 + (w === 'sing' ? (S.st.iq - 50) / 12 : (S.st.joy - 50) / 8), 5, 60), tl, cp: Math.round(3e4 * Math.exp(tl * 1.05 + rn(S) * 0.95)), y: 0, top: 0 };
+    s[w] = { a: S.age, f: Math.round(ri(S, 40, 300) * (1 + SY.fameOf(S) / 5)), sk: clamp(24 + tl * 8 + (w === 'sing' ? (S.st.iq - 50) / 12 : (S.st.joy - 50) / 8), 5, 60), tl, cp: Math.round(3e4 * Math.exp(tl * 1.05 + rn(S) * 0.95)), y: 0, top: 0 };
     const t = w === 'sing' ? pick(S, [['Bạn đăng bản hát lại đầu tiên. Bình luận đầu tiên là của mẹ: "Con ăn cơm chưa?"', 'You post your first cover. The first comment is from your mother: "Have you eaten?"'], ['Bạn thu bài đầu tiên trong tủ quần áo cho cách âm. Giọng khá ổn, chỉ hơi có mùi long não.', 'You record your first song inside the wardrobe for the sound. It comes out well, with a hint of mothballs.']])
       : pick(S, [['Bạn đăng video đầu tiên: 212 lượt xem, trong đó 40 lượt là của bạn.', 'You post your first video: 212 views, 40 of them yours.'], ['Bạn quay video đầu tiên 17 lần. Bản được đăng là bản số 1.', 'You film your first video seventeen times. You post take one.']]);
     log(S, t, 'work'); return { t };
@@ -62,7 +62,7 @@
   const room = (s, a) => a.cp * (0.4 + a.sk / 70) * (s.ag ? 1.25 : 1);
   SY.starGrow = function (S, w, q, vp) {
     const s = S.star, a = s[w]; if (!a) return 0;
-    const k = (0.35 + a.sk / 80) * (1 + a.tl * 0.15) * (1 - s.burn / 160) * (1 - s.sc / 130) * mul(s) * (s.team && w === 'tik' ? 1.2 : 1);
+    const k = (0.35 + a.sk / 80) * (1 + a.tl * 0.15) * (1 - s.burn / 160) * (1 - s.sc / 130) * mul(s) * SY.starLook(S, w) * (s.team && w === 'tik' ? 1.2 : 1);
     const hit = chance(S, (vp || 0) * (0.4 + a.sk / 90)), v = Math.round(q * k * (500 + a.f * 0.2) * Math.max(0.05, 1 - a.f / room(s, a)) * (0.6 + rnd(S) * 0.8) * (hit ? 3 + rnd(S) * 4 : 1) + (hit ? a.cp * k * (0.1 + rnd(S) * 0.4) : 0));
     if (hit) a.cp = Math.round(a.cp * 1.2);
     a.f += v; a.top = Math.max(a.top, a.f); a.sk = clamp(a.sk + 1.2); a.hit = hit ? S.age : a.hit; return hit ? -v : v;

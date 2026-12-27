@@ -58,11 +58,12 @@
     const [lo, hi] = rg.r, k = e === null ? 0.95 : { fdi: 1.05, private: 1, soe: 0.97 }[D.emp[e].k] || 1;
     const po = SY.prOf(S), pr = po !== null && lv <= 1 ? SY.prPay(po) : 1;      // tên trường: chỉ tính cho lương khởi điểm (ước tính)
     const rp = e === null || lv > 4 ? 1 : D.emp[e].rp || 1, est = lv > 4 || (o.est || []).includes(rg.lv) || (e !== null && !!D.emp[e].gk) || rp !== 1 || SY.awPay(S, o, rg.lv) > 1;
+    const lk = SY.beaPay(S, o);                       // ngoại hình: chỉ ở nghề gặp khách, trait.js
     const aw = SY.awPay(S, o, rg.lv);                // giải thưởng: lương khởi điểm cao hơn (ước tính)
-    let gross = (lo + (hi - lo) * (0.05 + rnd(S) * 0.55)) * adK(o, rg.lv) * k * pr * rp * aw * (SY.payK(P));
+    let gross = (lo + (hi - lo) * (0.05 + rnd(S) * 0.55)) * adK(o, rg.lv) * k * pr * rp * aw * lk * (SY.payK(P));
     gross = Math.max(LAW.minWage[P.zone - 1] * (['none', 'thpt'].includes(o.ed) ? 1.02 : 1.12), gross);
     gross = Math.round(gross / 1e5) * 1e5;
-    const diff = (gross / adK(o, rg.lv) / pr / k / rp / aw - lo) / Math.max(1, hi - lo);
+    const diff = (gross / adK(o, rg.lv) / pr / k / rp / aw / lk - lo) / Math.max(1, hi - lo);
     return { o: D.occ.indexOf(o), e, prov: loc, lv: rg.lv, gross, est, rp, diff: clamp(diff, 0, 1), k: e === null ? 'private' : D.emp[e].k };
   }
   /* Bảng tuyển dụng của năm */
@@ -95,6 +96,7 @@
     let p = 0.62 + (S.st.iq - 55) / 130 + (S.st.rep - 50) / 250 - b.diff * 0.32;
     if (deg && deg.gpa) p += (deg.gpa - 2.9) * 0.16;
     const po = SY.prOf(S); if (po !== null) p += SY.prOdds(po, b.lv);   // tên trường: overseas.js
+    p += SY.beaOdds(S, o) + SY.fameOdds(S, o);       // nhan sắc, tiếng tăm: trait.js
     if (b.k === 'fdi') p += S.fl.ielts ? 0.06 : -0.09;
     if (b.k === 'soe') p -= 0.1;
     if (b.lv > 4) p -= 0.3;

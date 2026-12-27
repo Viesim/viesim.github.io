@@ -44,7 +44,7 @@
 
   /* khả năng bị lộ trong năm: loại việc, số tiền, số lần, để lâu thì nhạt dần, tiêu xài quá mức lương thì dễ lộ hơn */
   const flashy = S => S.job && ['civil', 'army', 'police', 'unit'].includes(S.job.k) ? 1 + 0.35 * Math.min(3, S.assets.filter(a => SY.goodSeg(a) >= 4).length) : 1;
-  const leak = (S, c) => clamp(C[c.k].p * (1 + 0.25 * Math.max(0, tc(c))) * Math.min(1.8, 0.85 + 0.15 * c.n) * Math.max(0.35, Math.pow(0.9, yrsOld(S, c))) * flashy(S), 0, 0.6);
+  const leak = (S, c) => clamp(C[c.k].p * (1 + 0.25 * Math.max(0, tc(c))) * Math.min(1.8, 0.85 + 0.15 * c.n) * Math.max(0.35, Math.pow(0.9, yrsOld(S, c))) * flashy(S) * SY.fameLeak(S), 0, 0.6);
   SY.sinRisk = S => S.sin ? 1 - S.sin.l.reduce((q, c) => q * (1 - leak(S, c)), 1) : 0;
   SY.sinRiskT = r => r < 0.08 ? ['thấp', 'low'] : r < 0.2 ? ['vừa', 'medium'] : ['cao', 'high'];
   const names = ks => [0, 1].map(i => ks.map(k => C[k].t[i]).join(', '));
@@ -119,7 +119,7 @@
     const s = S.sin;
     if (s && s.run !== undefined) {
       if (S.q.length) return;
-      if (chance(S, 0.35)) { const t = SY.trial(S, s.k, 'caught'); S.d = null; log(S, ['Có người nhận ra bạn ở bến xe. Cuộc trốn chạy kết thúc.', 'Someone recognises you at a bus station. The run is over.'], 'gov'); log(S, t, 'gov'); }
+      if (chance(S, Math.min(0.9, 0.35 * SY.fameLeak(S)))) { const t = SY.trial(S, s.k, 'caught'); S.d = null; log(S, ['Có người nhận ra bạn ở bến xe. Cuộc trốn chạy kết thúc.', 'Someone recognises you at a bus station. The run is over.'], 'gov'); log(S, t, 'gov'); }
       else { g.fx({ joy: -8, hp: -3 }); S.d = null; log(S, pick(S, [['Thêm một năm trốn truy nã. Bạn đổi chỗ ở ba lần và không dám gọi về nhà.', 'Another year on the run. You move three times and dare not call home.'], ['Bạn làm thuê trả tiền mặt ở nơi không ai hỏi tên. Mỗi lần còi xe hú, bạn đứng dậy.', 'You work for cash where nobody asks your name. Every siren makes you stand up.']]), 'gov'); S.cash += 20 * T; }
       return;
     }
