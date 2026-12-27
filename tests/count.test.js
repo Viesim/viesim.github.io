@@ -21,7 +21,14 @@ test('each life counts once at the start and once at the end, with nothing perso
   for (const u of p) { assert.equal(u.origin + u.pathname, 'https://testcode.goatcounter.com/count'); assert.equal(u.searchParams.get('ns'), 'true'); assert.deepEqual([...u.searchParams.keys()].sort(), ['e', 'ns', 'p', 'rnd', 't']); assert.ok(!/M%E1%BA%ADt|Trần/.test(u.href)); }
 });
 test('the cover shows the total in both languages, and a blocked or failing counter never stops the game', async () => {
-  C.code = 'testcode'; location.hostname = HOST; UI.S = null; UI.pan = null; UI.k = 0; await C.load(); assert.equal(C.n, 12480); assert.match(els.app.innerHTML, /12\.480 cuộc đời đã được khai sinh/); UI.k = 1; UI.draw(); assert.match(els.app.innerHTML, /12,480 lives registered/); UI.k = 0;
+  C.code = 'testcode'; location.hostname = HOST; UI.S = null; UI.pan = null; UI.k = 0; C.p = 0; delete mem['syll.lives']; await C.load(); assert.equal(C.n, 12480); assert.match(els.app.innerHTML, /12\.480 cuộc đời đã được khai sinh/); UI.k = 1; UI.draw(); assert.match(els.app.innerHTML, /12,480 lives registered/); UI.k = 0;
   C.n = null; get = async () => ({ ok: false }); await C.load(); assert.equal(UI.lives(), ''); get = async () => { throw new Error('offline'); }; await C.load(); assert.equal(UI.lives(), '');
   beacon = () => { throw new Error('blocked'); }; UI.on.rand(); assert.ok(UI.S && UI.S.alive); die(); assert.ok(UI.S.fl.filed);
+});
+test('a life started here shows on the cover at once, and is not added twice when the public number catches up', async () => {
+  C.code = 'testcode'; location.hostname = HOST; beacon = () => true; delete mem['syll.lives']; C.n = null; C.p = 0; let pub = '3'; get = async () => ({ ok: true, json: async () => ({ count: pub }) });
+  const cover = () => { UI.on.home(); return +/(\d+) cuộc đời/.exec(els.app.innerHTML)[1]; }, life = () => { UI.on.rand(); die(); UI.on.pick(0); }, reload = async () => { C.n = null; C.p = 0; UI.on.home(); await C.load(); };
+  await reload(); assert.equal(cover(), 3); life(); assert.equal(cover(), 4); life(); assert.equal(cover(), 5);
+  await reload(); assert.equal(cover(), 5); pub = '5'; await reload(); assert.equal(cover(), 5); pub = '9'; await reload(); assert.equal(cover(), 9);
+  delete mem['syll.lives']; C.n = null; C.p = 0; life(); UI.on.home(); await C.load(); assert.equal(cover(), 10);
 });
