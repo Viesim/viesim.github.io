@@ -104,11 +104,31 @@
   const T = () => SY.D.stem;
   /* mức một tháng theo bậc học, 0 nếu ngành không thuộc nhóm được cấp */
   SY.stemPay = (m, lv) => m && m.st ? T()[lv][m.sb ? 1 : 0] : 0;
+  SY.STEMEL = ['ly', 'hoa', 'sinh', 'anh'];
+  /* hai môn tự chọn cao điểm nhất được tính cùng môn Toán */
+  const stemEl = sc => Object.keys(sc).filter(s => SY.STEMEL.includes(s)).sort((a, b) => sc[b] - sc[a]).slice(0, 2);
   SY.stemScore = function (S) {
-    const e = S.edu.exam, ok = ['ly', 'hoa', 'sinh', 'anh']; if (!e || !e.sc) return null;
-    const l = Object.keys(e.sc).filter(s => ok.includes(s)).map(s => e.sc[s]).sort((a, b) => b - a); return l.length < 2 || e.sc.toan === undefined ? null : Math.round((e.sc.toan + l[0] + l[1]) * 100) / 100;
+    const e = S.edu.exam; if (!e || !e.sc) return null;
+    const l = stemEl(e.sc); return l.length < 2 || e.sc.toan === undefined ? null : Math.round((e.sc.toan + e.sc[l[0]] + e.sc[l[1]]) * 100) / 100;
   };
-  SY.stemOk = (S, m) => { if (!m || !m.st) return false; if (S.fl.hsg) return true; const v = SY.stemScore(S); return v !== null && v + 1e-9 >= T().cut[m.st]; };
+  /* vì sao một ngành được hay không được học bổng STEM: { ok, k, t } */
+  SY.stemWhy = function (S, u, m) {
+    const no = (k, t) => ({ ok: false, k, t }), sn = l => [0, 1].map(i => l.map(s => SY.SUBJ[s][i]).join(', '));
+    if (u && (u.ty === 'armed' || SY.cadet(u, m))) return no('armed', ['trò chơi không xét ở trường công an, quân đội', 'the game does not award it at police and army schools']);
+    if (!m || !m.st) return no('grp', ['ngành này nằm ngoài các nhóm ngành được cấp', 'this major is outside the funded groups']);
+    if (S.fl.hsg) return { ok: true, k: 'hsg', t: ['nhờ giải học sinh giỏi quốc gia, không xét điểm', 'your national olympiad prize counts, whatever your marks'] };
+    const e = S.edu.exam, c = T().cut[m.st]; if (!e || !e.sc) return no('exam', ['chưa có điểm thi tốt nghiệp', 'no graduation exam marks yet']);
+    const l = stemEl(e.sc), v = SY.stemScore(S);
+    if (v === null) return no('sub', X('cần Toán và hai môn trong Vật lí, Hóa học, Sinh học, Tiếng Anh, còn bạn thi {l}', 'it needs maths plus two of physics, chemistry, biology and English, and you sat {l}', { l: sn(Object.keys(e.sc)) }));
+    const p = { l: sn(['toan', ...l]), v: num(v, 2), c: num(c, 2), d: num(Math.round((c - v) * 100) / 100, 2) };
+    return v + 1e-9 >= c ? { ok: true, k: 'cut', t: X('{l} được {v} điểm, mức cần là {c}', '{l}: {v} points, and the level is {c}', p) } : no('cut', X('{l} được {v} điểm, mức cần là {c}, thiếu {d}', '{l}: {v} points, the level is {c}, short by {d}', p));
+  };
+  SY.stemOk = (S, m) => SY.stemWhy(S, null, m).ok;
+  /* sinh viên đang học: lý do lúc nhập học */
+  SY.stemNow = function (S) {
+    const u = S.edu.uni, U = SY.D.uni[u.u], w = SY.stemWhy(S, U, U.maj[u.m]);
+    return u.stem || !w.ok ? w : { ok: false, k: 'late', t: ['bạn chưa được xét lúc nhập học', 'you were not considered when you enrolled'] };
+  };
   SY.stemYear = u => u.stem && u.y < 5 && (!u.gs.length || SY.gpa(u) >= T().gpa) ? u.stem * T().months[0] : 0;
   /* bị buộc thôi học hoặc tự ý bỏ học thì hoàn trả toàn bộ */
   SY.stemBack = function (S) {

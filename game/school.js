@@ -161,19 +161,21 @@
     const free = SY.cadet(u, m), teach = m.f === 'education' && u.ty === 'public';
     S.edu.uni = { u: ui, m: mi, y: 0, len: Math.ceil(m.y || 4), gs: [], sch: sch || 0, free: free || teach, stip: teach ? 3.63e6 * 10 : 0, pt: 0 };
     if (live) S.edu.uni.live = 1;
-    if (!free && SY.stemOk(S, m)) S.edu.uni.stem = SY.stemPay(m, 'dh');
+    const why = SY.stemWhy(S, u, m);
+    if (!free && why.ok) S.edu.uni.stem = SY.stemPay(m, 'dh');
     S.edu.lv = 'uni';
     if (u.prov !== undefined && u.prov !== null && u.prov !== S.me.p) { S.me.p = u.prov; S.fl.moved = 1; }
     g.fx({ joy: 10, rep: 2 });
     const e = S.edu.exam, w = S.edu.wish && S.edu.wish.list.find(x => x.u === ui && x.m === mi);
     log(S, w && w.how === 'direct' ? X('Nhờ giải {k} học sinh giỏi quốc gia môn {s}, bạn được tuyển thẳng vào ngành {m}, {u}.', 'Your {k} prize in the national {s} olympiad gives you direct entry to {m} at {u}.', { k: SY.PRIZE[S.fl.hsg.g], s: SY.low(SY.sname(S.fl.hsg.s)), m: [m.vi, m.en], u: [u.vi, u.en] }) : X('Bạn trúng tuyển ngành {m}, {u}.', 'You are admitted to {m} at {u}.', { m: [m.vi, m.en], u: [u.vi, u.en] }), 'edu',
       { k: 'admit', u: ui, m: mi, tot: w ? w.tot : null, cb: w ? w.cb : null, how: w ? w.how : 'file', sch: sch || 0 });
-    if (S.edu.uni.stem) log(S, X('Ngành của bạn thuộc diện học bổng STEM: {v} một tháng, mười tháng một năm.', 'Your major comes with the STEM scholarship: {v} a month, ten months a year.', { v: M(S.edu.uni.stem) }), 'edu');
+    if (S.edu.uni.stem) log(S, X('Bạn được học bổng STEM {v} một tháng, mười tháng một năm, tiền vào tài khoản của bạn. Lý do: {w}.', 'You get the STEM scholarship: {v} a month, ten months a year, paid into your account. Why: {w}.', { v: M(S.edu.uni.stem), w: why.t }), 'edu');
+    else if (m.st && !free && !why.ok) log(S, X('Bạn không được học bổng STEM: {w}.', 'You do not get the STEM scholarship: {w}.', { w: why.t }), 'edu');
     if (free) log(S, X('Học viên không đóng học phí, được lo ăn ở, quân trang và nhận phụ cấp {v} một tháng ở năm đầu.', 'Cadets pay no tuition, get food, lodging and uniforms, and receive {v} a month in the first year.', { v: M(SY.cadetPay(0)) }), 'edu');
     if (sch >= 1) g.ach('hocbong');
     /* gia đình lo được bao nhiêu? */
-    const need = uniCost(S), cap = famCap(S);
-    if (need - cap > 8e6 && !S.edu.uni.free) SY.enqueue(S, 'm_vay', { need, cap });
+    const need = uniCost(S), cap = famCap(S), st = SY.stemYear(S.edu.uni);
+    if (need - cap - st > 8e6 && !S.edu.uni.free) SY.enqueue(S, 'm_vay', { need, cap, st });
   }
   const famCap = S => { const g = SY.G(S); return g.parent() ? S.fam.inc * 12 * [0.2, 0.24, 0.3, 0.38, 0.5, 0.55, 0.6, 0.6][S.fam.q - 1] : 0; };
   function stuLiving(S) {
@@ -187,7 +189,7 @@
   function uniCost(S) {
     if (SY.isCadet(S)) return 0;                     // nhà trường lo học phí, ăn ở, quân trang
     const u = S.edu.uni, m = SY.D.uni[u.u].maj[u.m];
-    return (u.free ? 0 : Math.round((tuit(m) || 25e6) * (1 - schOf(u)))) + (u.live ? 0 : stuLiving(S)) - (u.stip || 0) - SY.stemYear(u);
+    return (u.free ? 0 : Math.round((tuit(m) || 25e6) * (1 - schOf(u)))) + (u.live ? 0 : stuLiving(S)) - (u.stip || 0);
   }
   Object.assign(SY, { sitExam, bestCombo, chanceOf, submitWishes, enrol, uniCost, famCap, tuit, priority });
 
@@ -211,6 +213,8 @@
     const cost = costs, fam = Math.max(0, Math.min(cost, famCap(S))), hourly = LAW.minHour[SY.prov(S).zone - 1];
     const pt = u.pt && !SY.isCadet(S) ? Math.round(hourly * 1.1 * [0, 12, 22][u.pt] * 46) : 0;
     let bal = fam + pt - cost, borrowed = 0;
+    /* học bổng STEM vào tiền của người chơi; nhà vẫn lo phần của nhà */
+    if (stem) { S.cash += stem; u.stemGot = (u.stemGot || 0) + stem; }
     S.tot.edu += u.free ? 0 : Math.round((tuit(m) || 25e6) * (1 - schOf(u)));
     if (bal < 0) {
       if (S.cash > 0) { const t = Math.min(S.cash, -bal); S.cash -= t; bal += t; }
@@ -221,7 +225,7 @@
     if (cad) S.cash += cad * 12;
     log(S, cad ? X('Hết năm {y} ở học viện: GPA {g}/4. Ăn ở, quân trang được lo hết, phụ cấp {v} một tháng.', 'Academy year {y} done: GPA {g}/4. Food, lodging and uniforms are covered, and you receive {v} a month.', Object.assign(parts, { v: M(cad) })) : borrowed > 1e6 ? X('Hết năm {y} đại học: GPA {g}/4. Cả năm tốn {c}, bạn vay {b}.', 'University year {y} done: GPA {g}/4. The year costs {c} and you borrow {b}.', Object.assign(parts, { b: M(borrowed) }))
       : X('Hết năm {y} đại học: GPA {g}/4. Cả năm tốn {c}.', 'University year {y} done: GPA {g}/4. The year costs {c}.', parts), 'edu');
-    if (stem) u.stemGot = (u.stemGot || 0) + stem;
+    if (stem) log(S, X('Học bổng STEM năm {y}: {v} vào tài khoản của bạn.', 'STEM scholarship for year {y}: {v} paid into your account.', { y: u.y, v: M(stem) }), 'edu');
     if (u.stem && !u.gone && SY.gpa(u) < SY.D.stem.gpa) { u.gone = 1; log(S, ['GPA tích lũy dưới loại khá, học bổng STEM tạm dừng tới khi bạn kéo điểm lên.', 'Your overall GPA drops below "good", so the STEM scholarship stops until you raise it.'], 'edu'); } else if (u.gone && SY.gpa(u) >= SY.D.stem.gpa) u.gone = 0;
     const mer = SY.merit(S, gp);
     if (mer) { const v = Math.round((tuit(m) || 25e6) * mer); S.cash += v; u.mer = (u.mer || 0) + 1; g.fx({ joy: 5, rep: 1 }); log(S, X('Bạn vào nhóm 10% đầu ngành, nhận học bổng khuyến khích học tập {v}, bằng {k} lần học phí.', 'You are in the top 10% of your major and receive a merit scholarship of {v}, {k} times your tuition.', { v: M(v), k: num(mer) }), 'edu'); }

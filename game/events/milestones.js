@@ -150,7 +150,7 @@
 
   /* ---------- paying for university ---------- */
   E({ id: 'm_vay', cat: 'money', t: ['Tiền đâu đi học?', 'How to pay for it?'],
-    d: (S, g, p) => X('Một năm học và ăn ở hết khoảng {n}. Gia đình lo được chừng {c}.', 'A year of tuition and living costs about {n}. Your family can cover about {c}.', { n: M(p.need), c: M(p.cap) }),
+    d: (S, g, p) => X(p.st ? 'Một năm học và ăn ở hết khoảng {n}. Gia đình lo được chừng {c}, học bổng STEM thêm {s}.' : 'Một năm học và ăn ở hết khoảng {n}. Gia đình lo được chừng {c}.', p.st ? 'A year of tuition and living costs about {n}. Your family can cover about {c}, and the STEM scholarship adds {s}.' : 'A year of tuition and living costs about {n}. Your family can cover about {c}.', { n: M(p.need), c: M(p.cap), s: M(p.st || 0) }),
     law: (S) => { const u = S.edu.uni; return u && STEM.includes(SY.D.uni[u.u].maj[u.m].f) ? ['Quyết định 29/2025/QĐ-TTg: sinh viên STEM vay toàn bộ học phí và tối đa 5 triệu đồng một tháng sinh hoạt phí, lãi 4,8% một năm.', 'Decision 29/2025: STEM students may borrow full tuition plus up to 5m a month for living costs at 4.8% a year.'] : null; },
     c: [
       { l: ['Vay chương trình STEM', 'Take the STEM loan'], s: ['Lãi 4,8% một năm', '4.8% a year'], if: S => S.edu.uni && STEM.includes(SY.D.uni[S.edu.uni.u].maj[S.edu.uni.m].f) && S.edu.exam && S.edu.exam.hb >= 6.5, f: (S, g) => { S.edu.uni.loan = 'stem'; return ['Bạn ký hồ sơ vay vốn STEM ở Ngân hàng Chính sách xã hội.', 'You sign up for the STEM loan at the Social Policy Bank.']; } },

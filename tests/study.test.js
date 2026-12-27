@@ -54,3 +54,18 @@ test('graduate study: three routes, no tuition on a full stipend, no job while f
 test('interview questions: three answers each, one best, both languages', () => {
   for (const q of [...SY.ASK, ...SY.LAB]) { assert.equal(q.length, 4); assert.equal(q.slice(1).filter(a => a[1] === 1).length, 1); for (const s of [q[0], ...q.slice(1).map(a => a[0])]) { assert.equal(s.length, 2); s.forEach(x => assert.ok(x && !/[\u2014\u2013]/.test(x))); } }
 });
+test('STEM money goes into the student\'s own cash with a diary line every year, for rich and poor families alike', () => {
+  const run = (off, inc, q) => { const S = student('BKA', 'it', off ? {} : { stem: 3.7e6 }); S.fam.inc = inc; S.fam.q = q; S.cash = 0; S.loans = []; S.edu.uni.loan = 'stem'; const n = S.log[S.log.length - 1].i.length; SY.uniYear(S, SY.G(S)); return { v: S.cash - S.loans.reduce((a, l) => a + l.bal, 0), l: JSON.stringify(S.log[S.log.length - 1].i.slice(n)), S }; };
+  for (const [inc, q] of [[5e6, 1], [30e6, 3], [90e6, 5], [400e6, 7]]) { const a = run(0, inc, q), b = run(1, inc, q); assert.equal(a.v - b.v, 37e6, 'family class ' + q); assert.equal(a.S.edu.uni.stemGot, 37e6); assert.ok(/Học bổng STEM năm 1/.test(a.l) && /STEM scholarship for year 1/.test(a.l)); assert.ok(!/STEM/.test(b.l)); }
+  const P = student('BKA', 'it', { stem: 3.7e6, y: 1, gs: [2.1] }); SY.uniYear(P, SY.G(P)); assert.ok(!P.edu.uni.stemGot, 'paused below a 2.5 GPA');
+});
+test('every major says why it does or does not qualify, and the reason agrees with the award', () => {
+  const pair = t => Array.isArray(t) && t.length === 2 && t.every(s => s && !/\{\w+\}|undefined|NaN/.test(s)), kinds = new Set();
+  const M1 = teen(3), M2 = teen(3), M3 = teen(3, { hsg: { s: 'toan', g: 2 } }), M4 = teen(3), M5 = teen(3);
+  Object.assign(M2.edu.exam, { sc: { toan: 9.5, van: 7, tin: 9.5, anh: 9.5 } }); Object.assign(M4.edu.exam, { sc: { toan: 7, van: 7, ly: 7.5, anh: 8.2 } }); M5.edu.exam = null;
+  for (const S of [M1, M2, M3, M4, M5]) for (const u of D.uni) for (const m of u.maj) { const w = SY.stemWhy(S, u, m); assert.ok(pair(w.t), u.id + m.vi); kinds.add(w.k); if (u.ty !== 'armed') assert.equal(w.ok, SY.stemOk(S, m)); else assert.ok(!w.ok); }
+  assert.deepEqual([...kinds].sort(), ['armed', 'cut', 'exam', 'grp', 'hsg', 'sub']);
+  const U = D.uni[uni('BKA')], it = U.maj.find(m => m.f === 'it'), w = SY.stemWhy(M4, U, it); assert.ok(/22,7 /.test(w.t[0]) || /22,70/.test(w.t[0]), w.t[0]); assert.ok(/short by 1\.15/.test(w.t[1]), w.t[1]); assert.ok(/Tin học/.test(SY.stemWhy(M2, U, it).t[0]));
+  for (const [S, ok] of [[M1, true], [M2, false]]) { S.q = []; SY.enrol(S, uni('BKA'), U.maj.indexOf(it)); assert.equal(!!S.edu.uni.stem, ok); assert.equal(SY.stemNow(S).ok, ok); assert.ok(JSON.stringify(S.log[S.log.length - 1]).includes(ok ? 'You get the STEM scholarship' : 'You do not get the STEM scholarship')); }
+  delete M1.edu.uni.stem; assert.equal(SY.stemNow(M1).k, 'late');
+});
