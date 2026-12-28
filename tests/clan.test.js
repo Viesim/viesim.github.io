@@ -85,11 +85,11 @@ function owner(cash) {
 test('a shop promised to a child is kept at retirement, pays half, and passes on; without a promise it is sold', () => {
   const S = owner(0), T = copy(S), kid = S.rel[0].id; S.fl.succ = kid; const c = S.cash; SY.leaveBiz(S); eq(S.biz, null); eq(S.more.length, 1); eq(S.more[0].by, kid); eq(S.cash, c, 'nothing sold');
   SY.leaveBiz(T); eq(SY.allBiz(T).length, 0); assert.ok(T.cash > 0, 'sold');
-  S.ret = { pen: 0, a: 61 }; const r = S.r, A = copy(S), B = copy(S); delete B.more[0].by; A.r = B.r = r; const ca = A.cash, cb = B.cash; SY.bizYears(A, SY.G(A)); SY.bizYears(B, SY.G(B)); const pa = A.cash - ca, pb = B.cash - cb; if (pb > 0) assert.ok(Math.abs(pa * 2 - pb) <= 2, pa + ' ' + pb);
+  S.ret = { pen: 0, a: 61 }; const r = S.r, A = copy(S), B = copy(S); delete B.more[0].by; A.r = B.r = r; const ca = A.cash, cb = B.cash; SY.bizYears(A, SY.G(A)); SY.bizYears(B, SY.G(B)); const pa = A.cash - ca, pb = B.cash - cb; if (pb > 0) assert.ok(pa > pb * 0.45 && pa < pb * 0.75, pa + ' ' + pb);   // half the profit, but better run than by a hired manager
   const D = copy(S); D.fl.succ = 999; D.biz = D.more.pop(); D.biz.off = 0; delete D.biz.by; SY.leaveBiz(D); eq(SY.allBiz(D).length, 0, 'the child is gone, so it is sold');
 });
 test('an heir whose share covers most of the shop takes it and borrows the rest to pay the others', () => {
   const S = owner(4e8), b = SY.allBiz(S)[0]; b.val = 6e8; S.alive = false; const E = SY.estate(S), row = E.rows.find(x => x.id === S.rel[0].id), sh = row.v - row.tax; assert.ok(sh < 6e8 && sh > 3.6e8, sh + '');
   const N = SY.heirLife(S, row.key), h = SY.heirBiz(N); assert.ok(h, 'has the shop'); eq(N.loans.reduce((s, l) => s + (l.k === 'biz' ? l.bal : 0), 0), 6e8 - sh);
-  b.val = 2e9; const U = SY.heirLife(S, row.key), r2 = SY.estate(S).rows.find(x => x.key === row.key); if (r2.v < 1.2e9) assert.ok(!SY.heirBiz(U), 'too dear'); 
+  b.val = 2e9; const U = SY.heirLife(S, row.key), r2 = SY.estate(S).rows.find(x => x.key === row.key); if (r2.v < 1.2e9) { const u = SY.heirBiz(U); assert.ok(u && u.own < 1 && u.own > 0.05, 'the others co-own the rest'); assert.ok(Math.abs(u.val - (r2.v - r2.tax)) < 2); assert.ok(!U.loans.some(l => l.k === 'biz')); }
 });

@@ -71,7 +71,7 @@
     return S.cash + S.inv.dep < cap * 0.4 ? X('Cần ít nhất {v} vốn tự có', 'Needs at least {v} of your own money', { v: M(cap * 0.4) }) : null;
   };
   SY.tutSpOpen = (S, kind, i) => SY.tutSpOff(S, kind, i) || S.q.length ? null : SY.openBiz(S, kind, i, { sp: SY.G(S).spouse.id });
-  SY.tutTakeOff = S => S.job ? isTut(S) && isTut(S).pub ? ['Bạn còn dạy trường công nên không được điều hành', 'You may not run it while you teach at a public school'] : ['Bạn đang đi làm, hãy nghỉ việc trước', 'You have a job; leave it first'] : S.mil || S.abroad || S.jail || S.edu.uni || S.age >= SY.BIZAGE ? ['Không làm được lúc này', 'Not possible right now'] : null;
+  SY.tutTakeOff = S => S.job ? isTut(S) && isTut(S).pub ? ['Bạn còn dạy trường công nên không được điều hành', 'You may not run it while you teach at a public school'] : ['Bạn đang đi làm, hãy nghỉ việc trước', 'You have a job; leave it first'] : S.mil || S.abroad || S.jail || S.edu.uni ? ['Không làm được lúc này', 'Not possible right now'] : null;
   SY.tutTake = function (S) {
     const b = spBiz(S); if (!b || SY.tutTakeOff(S)) return null;
     delete b.sp; b.off = 0; S.hist.push({ k: b.k, b: b.i, a: S.age, z: null }); b.h = S.hist.length - 1; b.q = clamp(b.q + (S.tut ? S.tut.f * 0.08 : 0));

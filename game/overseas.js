@@ -60,10 +60,12 @@
 
   /* ---------- applying ---------- */
   SY.OSMAX = 4;
+  /* tuổi muộn nhất để nộp: thông số trò chơi, không phải luật. Nhà chỉ lo tới 32 tuổi, sau đó là tiền của mình */
+  SY.OSAGE = { dh: 40, all: 60 };
   SY.osLevels = function (S) {
     const e = S.edu, l = [], best = e.deg.filter(d => d.lv === 'dh').reduce((a, d) => Math.max(a, d.gpa || 0), 0);
-    if (S.jail || S.mil || S.abroad || SY.wayOut(S) || S.fl.con || S.age > 45 || SY.isCadet(S)) return l;
-    if (!SY.hasDeg(S, 'dh') && S.age <= 30 && ((e.lv === 'high' && e.grade === 12) || (e.exam && e.exam.pass && !e.voc && !(e.uni && e.uni.y > 0)))) l.push('dh');
+    if (S.jail || S.mil || S.abroad || SY.wayOut(S) || S.fl.con || S.age > SY.OSAGE.all || SY.isCadet(S)) return l;
+    if (!SY.hasDeg(S, 'dh') && S.age <= SY.OSAGE.dh && ((e.lv === 'high' && e.grade === 12) || (e.exam && e.exam.pass && !e.voc && !(e.uni && e.uni.y > 0)))) l.push('dh');
     if (SY.hasDeg(S, 'dh') && !SY.hasDeg(S, 'ths') && !e.uni && !e.pg) l.push('ths');
     if ((SY.hasDeg(S, 'ths') || best >= 3.4) && !SY.hasDeg(S, 'ts') && !e.uni && !e.pg) l.push('ts');
     return l;
@@ -107,9 +109,15 @@
   /* vay du học: phần nhà còn thiếu, tối đa 35% thu nhập một năm của gia đình (ước tính) */
   const loanCap = S => S.age <= 32 && SY.G(S).parent() ? S.fam.inc * 12 * 0.35 : 0;
   SY.osCost = (s, sch, gov) => gov ? 0 : Math.round(s.t * (1 - (sch || 0)) + SY.OSC[s.c].live);
-  SY.osMoney = function (S, o) {
-    const s = U[o.sc], c = o.lv === 'ts' && o.sch >= 1 ? 0 : SY.osCost(s, o.sch, o.gov), fam = Math.min(c, SY.osFam(S)), own = (S.cash + S.inv.dep) / SY.osLen(s, o.lv), loan = loanCap(S);
-    return { c, fam, own, loan, gap: Math.max(0, c - fam), ok: c - fam <= own + loan + 1 };
+  /* ai trả trước: me = 0 nhà lo trước, thiếu thì tiền của bạn; me = 1 tiền của bạn trước, thiếu thì nhờ nhà. Tiền của bạn gồm tiền mặt, tiết kiệm, vàng, cổ phiếu.
+     Visa: phải đủ ít nhất năm đầu (thông số trò chơi). yrs là số năm tiền của bạn lo được phần của mình */
+  SY.osMe = S => S.fl.osme ? 1 : 0;
+  SY.setOsMe = (S, v) => { S.fl.osme = v ? 1 : 0; if (S.abroad && S.abroad.st === 1) S.abroad.me = S.fl.osme; return { ok: true }; };
+  SY.osMoney = function (S, o, me) {
+    me = me === undefined ? SY.osMe(S) : me;
+    const s = U[o.sc], n = SY.osLen(s, o.lv), c = o.lv === 'ts' && o.sch >= 1 ? 0 : SY.osCost(s, o.sch, o.gov), cap = SY.osFam(S), own = Math.max(0, SY.ready(S)), loan = loanCap(S);
+    const fam = me ? Math.min(cap, Math.max(0, c - own / n)) : Math.min(c, cap), gap = Math.max(0, c - fam);
+    return { c, n, total: c * n, fam, own, loan, me, gap, need: gap * n, yrs: gap > 0 ? Math.min(n, Math.floor(own / gap + 1e-6)) : n, ok: gap <= own + loan + 1 };
   };
   const offers = S => S.fl.os || [];
   SY.osOffers = S => offers(S).filter(o => S.age - o.a <= 1 && SY.osLevels(S).includes(o.lv));
@@ -142,11 +150,12 @@
     if (S.job && ['army', 'police'].includes(S.job.k)) return ['Sĩ quan phải nghỉ việc trước', 'Officers must leave the service first'];
     return SY.osMoney(S, o).ok ? null : ['Không chứng minh được đủ tài chính để xin visa', 'You cannot show enough money for the visa'];
   };
-  SY.osGo = function (S, o) {
+  SY.osGo = function (S, o, me) {
+    if (me !== undefined) S.fl.osme = me ? 1 : 0;
     if (!o || SY.osGoOff(S, o)) return null;
     const s = U[o.sc], C = SY.OSC[s.c]; if (S.job) SY.leaveJob(S, 'switch'); if (S.star && S.star.ft) SY.starPart(S, 1);
     S.edu.uni = null; if (S.edu.lv !== 'done') S.edu.lv = 'done';
-    S.abroad = { st: 1, sc: o.sc, ct: s.c, lv: o.lv, f: o.f, y: 0, len: SY.osLen(s, o.lv), gs: [], sch: o.sch || 0, gov: o.gov || 0, pt: 0, short: 0 };
+    S.abroad = { st: 1, sc: o.sc, ct: s.c, lv: o.lv, f: o.f, y: 0, len: SY.osLen(s, o.lv), gs: [], sch: o.sch || 0, gov: o.gov || 0, pt: 0, short: 0, me: SY.osMe(S) };
     S.hist.push({ k: 'os', sc: o.sc, lv: o.lv, a: S.age, z: null }); S.abroad.h = S.hist.length - 1; S.fl.os = []; S.fl.osn = (S.fl.osn || 0) + 1; delete S.fl.retake;
     const t = X('Bạn lên máy bay sang {c}, học {l} ở {n}. Vali 23 ký, trong đó 9 ký là đồ ăn mẹ nhét vào.', 'You fly to {c} for your {l} at {n}. The suitcase weighs 23 kg, nine of them food your mother packed.', { c: C.t, l: SY.low(SY.OSLV[o.lv]), n: s.n });
     log(S, t, 'edu'); return { t };
@@ -169,13 +178,15 @@
     let gp = 2.95 + (S.st.iq - 66) / 30 * 0.75 - [0, 0.3, 0.2, 0.1, 0][s.b] + [-0.35, 0, 0.27][S.eff] - a.pt * 0.1 + rn(S) * 0.17; gp = Math.round(clamp(gp, 0.8, 4) * 100) / 100;
     if (!prep) a.gs.push(gp);
     S.st.iq = clamp(S.st.iq + [0, 1.5, 1.3, 1.1, 0.8][s.b] * [0.5, 1, 1.25][S.eff]); S.eng = (S.eng || 0) + 0.5;
-    const cost = free ? 0 : SY.osCost(s, a.sch), fam = Math.min(cost, SY.osFam(S)), pt = a.pt ? Math.round(C.pt * (a.pt === 2 ? 1.8 : 1)) : 0;
-    let bal = fam + pt - cost, lent = 0; S.tot.edu += free ? 0 : Math.round(s.t * (1 - a.sch)); if (a.pt) S.tot.gross += pt;
-    if (bal < 0) { const own = Math.min(Math.max(0, S.cash + S.inv.dep), -bal); if (own) { const c = Math.min(Math.max(0, S.cash), own); S.cash -= c; S.inv.dep -= own - c; bal += own; } }
+    const cost = free ? 0 : SY.osCost(s, a.sch), cap = SY.osFam(S), pt = a.pt ? Math.round(C.pt * (a.pt === 2 ? 1.8 : 1)) : 0;
+    let bal = pt - cost, lent = 0, fam = 0, own = 0; S.tot.edu += free ? 0 : Math.round(s.t * (1 - a.sch)); if (a.pt) S.tot.gross += pt;
+    const home = () => { if (bal < 0) { fam = Math.min(cap, -bal); bal += fam; } }, mine = () => { if (bal < 0) { own = Math.min(Math.max(0, SY.ready(S)), -bal); if (own) { SY.raiseCash(S, own); own = Math.min(own, Math.max(0, S.cash + S.inv.dep)); const c = Math.min(Math.max(0, S.cash), own); S.cash -= c; S.inv.dep -= own - c; bal += own; } } };
+    if (a.me) { mine(); home(); } else { home(); mine(); }
+    a.bill = { c: cost, fam: Math.round(fam), own: Math.round(own), pt };
     if (bal < 0) { lent = Math.min(-bal, loanCap(S)); if (lent > 0) { const l = S.loans.find(x => x.k === 'duhoc'); if (l) { l.bal += Math.round(lent); l.yrs = 10; } else SY.borrow(S, 'duhoc', lent, 10); bal += lent; } }
     if (bal < -5 * T) { a.short++; g.fx({ joy: -8, hp: -4 }); } else { a.short = 0; if (bal > 0) S.cash += Math.round(bal); }
     g.fx({ joy: a.pt === 2 ? -6 : -2, hp: a.pt === 2 ? -4 : 0 }); S.d = null;
-    log(S, prep ? X('Năm đầu ở {c}: học tiếng, học đi chợ, học phân loại rác. {m}', 'First year in {c}: language classes, grocery shopping and sorting rubbish. {m}', { c: C.t, m: osBill(cost, lent) }) : X('Hết năm {y} ở {n}: GPA {g}/4. {m}', 'Year {y} at {n} done: GPA {g}/4. {m}', { y: a.y, n: s.n, g: num(gp, 2), m: osBill(cost, lent) }), 'edu');
+    log(S, prep ? X('Năm đầu ở {c}: học tiếng, học đi chợ, học phân loại rác. {m}', 'First year in {c}: language classes, grocery shopping and sorting rubbish. {m}', { c: C.t, m: osBill(cost, lent, fam, own, pt) }) : X('Hết năm {y} ở {n}: GPA {g}/4. {m}', 'Year {y} at {n} done: GPA {g}/4. {m}', { y: a.y, n: s.n, g: num(gp, 2), m: osBill(cost, lent, fam, own, pt) }), 'edu');
     if (gp < 1.5) { a.warn = (a.warn || 0) + 1; if (a.warn > 1) { g.fx({ joy: -14, rep: -3 }); S.d = null; log(S, ['Trường cho bạn thôi học, visa hết hiệu lực theo.', 'The university dismisses you and the visa goes with it.'], 'edu'); log(S, SY.osHome(S, 'drop'), 'edu'); return; } }
     if (a.short > 1) { SY.enqueue(S, 'os_hettien'); return; }
     if (a.y < a.len) return;
@@ -186,7 +197,12 @@
     log(S, X('Bạn tốt nghiệp {l} ngành {f}, {n}. Bố mẹ xem lễ qua điện thoại lúc 2 giờ sáng.', 'You graduate from {n} with a {l} in {f}. Your parents watch the ceremony on a phone at two in the morning.', { l: SY.low(SY.OSLV[a.lv]), f: SY.low(SY.FIELD[a.f]), n: s.n }), 'edu');
     SY.enqueue(S, 'os_xong');
   };
-  const osBill = (c, l) => c ? l > T ? X('Cả năm tốn {c}, vay thêm {l}.', 'The year costs {c}, with {l} borrowed.', { c: M(c), l: M(l) }) : X('Cả năm tốn {c}.', 'The year costs {c}.', { c: M(c) }) : ['Học bổng lo hết.', 'The scholarship covers everything.'];
+  /* ai đã trả: nhà, bạn, làm thêm, vay */
+  const osBill = (c, l, fam, own, pt) => {
+    if (!c) return ['Học bổng lo hết.', 'The scholarship covers everything.'];
+    const p = [[fam, 'nhà lo', 'family'], [own, 'tiền của bạn', 'your own money'], [Math.min(pt, c), 'làm thêm', 'part-time work'], [l, 'vay', 'borrowed']].filter(x => x[0] > T);
+    return X('Cả năm tốn {c}: {l}.', 'The year costs {c}: {l}.', { c: M(c), l: [0, 1].map(k => p.map(x => k ? M(x[0])[1] + ' ' + x[2] : x[1] + ' ' + M(x[0])[0]).join(', ') || (k ? 'unpaid' : 'chưa ai trả')) });
+  };
   SY.osStayP = S => { const a = S.abroad, s = U[a.sc]; return clamp(SY.OSC[s.c].stay + [0, 0.2, 0.12, 0.03, -0.08][s.b] + (S.st.iq - 65) / 200 + (['it', 'electronics', 'engineering'].includes(a.f) ? 0.1 : 0), 0.08, 0.9); };
   SY.osStay = function (S) {
     const a = S.abroad, D = SY.D, l = D.occ.map((o, i) => i).filter(i => !D.occ[i].off && D.occ[i].f.includes(a.f) && D.occ[i].ed === 'university' && D.occ[i].id !== 'pilot'), l2 = l.length ? l : D.occ.map((o, i) => i).filter(i => D.occ[i].f.includes(a.f) && !D.occ[i].off && D.occ[i].id !== 'pilot');

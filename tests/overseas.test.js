@@ -44,3 +44,11 @@ test('a foreign doctorate helps with lecturer posts', () => {
 test('worker-abroad events stay with workers', () => {
   const S = passed(pupil(5)); S.age = 25; S.fl.os = []; S.abroad = { st: 1, sc: SNU, ct: 'kr', lv: 'dh', f: 'it', y: 1, len: 5, gs: [], sch: 0, gov: 0, pt: 0, short: 0 }; assert.ok(!SY.EV.x_tron.when(S)); S.abroad = { c: 'kr', left: 3 }; assert.ok(SY.EV.x_tron.when(S)); assert.ok(!SY.EV.os_lamthem.when(S)); assert.equal(SY.nowLine(S)[1], 'Working in South Korea');
 });
+test('you can pay for it yourself: who pays first, how long the money lasts, gold and shares count', () => {
+  const o = { sc: MEL, lv: 'ths', f: 'business', sch: 0, a: 26 }, mk = cash => { const S = grad(0.7); S.age = o.a = 26; S.cash = cash / 2; S.inv.gold = cash / 2; S.fl.os = [o]; return S; };
+  const A = mk(1e10), fam = SY.osMoney(A, o, 0), me = SY.osMoney(A, o, 1); assert.ok(fam.fam > 0 && me.fam === 0 && me.gap === me.c); assert.equal(me.own, 1e10); assert.equal(me.yrs, me.n); assert.ok(me.ok); assert.equal(me.total, me.c * me.n);
+  SY.osGo(A, o, 1); assert.equal(A.abroad.me, 1); const h = SY.ready(A); SY.osYear(A, SY.G(A)); assert.equal(A.abroad.bill.own, me.c); assert.equal(A.abroad.bill.fam, 0); assert.ok(Math.abs(h - SY.ready(A) - me.c) < 1e6); assert.ok(!A.loans.length);
+  const G = mk(1e10); G.cash = 0; G.inv.gold = 1e10; SY.osGo(G, o, 1); SY.osYear(G, SY.G(G)); assert.equal(G.abroad.short, 0); assert.ok(G.inv.gold < 1e10 && G.cash >= 0);
+  const B = mk(me.c * 1.2), q = SY.osMoney(B, o, 1); assert.ok(q.ok && q.yrs < q.n, 'one year is enough to leave'); assert.match(SY.osGoOff(mk(1e6), o)[1], /visa/);
+  const C = grad(0.7); C.age = 50; assert.deepEqual(SY.osLevels(C), ['ths']); assert.equal(SY.osFam(C), 0); C.age = 61; assert.deepEqual(SY.osLevels(C), []);
+});

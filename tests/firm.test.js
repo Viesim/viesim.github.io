@@ -34,20 +34,27 @@ test('every project works once a year, charges what it says and leaves sane numb
 test('a listed company can issue shares; the owner keeps between 20% and 80%', () => {
   const [S, b] = co({ eq: 4e10, np: [5e9, 5e9], acc: 1e10, val: 6e10, last: { profit: 6e9, tax: 1e9 } }); assert.ok(SY.ipo(S, b, 0.2)); assert.ok(SY.capLim(S, b, 'in').off); S.year++; const o = b.own; assert.ok(SY.doBiz(S, b, 'iss')); assert.ok(b.own < o && b.own >= 0.2); SY.capMove(S, b, 'in', 1e12); assert.ok(b.own <= 0.8); assert.ok(SY.capLim(S, b, 'out').off);
 });
-test('a business never closes in a profitable year, and the first losing year gives the owner a choice', () => {
-  let closed = 0, asked = 0;
+test('a business closes only when it cannot pay its bills, never while there is money left', () => {
+  let closed = 0, asked = 0, broke = 0;
   for (let i = 1; i <= 240; i++) {
     const S = SY.create({ seed: i * 7 }); S.age = 28; S.year += 28; S.q = []; S.edu.lv = 'done'; S.cash = 2e10; S.log = [{ a: 28, y: S.year, i: [] }];
-    const b = SY.openBiz(S, i % 2 ? 'cty' : 'hkd', i % 8); b.q = 45;
+    const b = SY.openBiz(S, i % 2 ? 'cty' : 'hkd', i % 8), poor = i % 4 < 2; b.q = 40; if (poor) { S.cash = 1e6; S.inv.dep = 0; if (b.fund) b.fund = 0; }
     for (let y = 0; y < 15 && S.biz; y++) {
-      S.age++; S.year++; S.yr = {}; S.log.push({ a: S.age, y: S.year, i: [] }); const c = S.cash; SY.bizYears(S, SY.G(S)); const own = b.k === 'hkd' && !b.up;
-      if (!S.biz) { closed++; assert.ok(b.last.profit < 0 && (b.neg >= 2 || b.eq <= 0), 'closed while in profit, seed ' + i); }
-      else if (b.last.profit < 0) { asked++; eq(SY.view(S).id, 'b_lo'); if (!own) assert.ok(S.cash >= c, 'a company absorbs its own loss'); SY.choose(S, y % 2 ? 0 : 3); }
+      S.age++; S.year++; S.yr = {}; S.log.push({ a: S.age, y: S.year, i: [] }); if (poor) S.cash = 1e6; const c = S.cash; SY.bizYears(S, SY.G(S)); const own = b.k === 'hkd' && !b.up;
+      if (!S.biz) { closed++; assert.ok(poor, 'closed with money left, seed ' + i); assert.ok(b.last.profit < 0 && b.neg >= 2 && b.last.short > 0, 'closed without a shortfall, seed ' + i); }
+      else if (b.last.profit < 0) { asked++; const id = SY.view(S).id; assert.ok(['b_lo', 'b_can'].includes(id)); if (id === 'b_can') { broke++; assert.ok(b.last.short > 0 && !own); SY.choose(S, 0); assert.ok(S.biz, 'saved by the owner'); } else { if (!own) assert.ok(S.cash >= c, 'a company absorbs its own loss'); SY.choose(S, 3); } }
       S.q = [];
     }
   }
-  assert.ok(closed > 20 && asked > closed, closed + ' ' + asked);
+  assert.ok(closed > 15 && asked > closed && broke > 0, [closed, asked, broke].join(' '));
 });
+test('an empty company fund: the owner may save it, borrow, sell or close it, and own money is safe on closing', () => {
+  const dry = o => { const [S, b] = co({ q: 20, neg: 1, cr: 1, fund: 0, st: 0 }); Object.assign(S, o); for (let i = 1; i < 60; i++) { const T = JSON.parse(JSON.stringify(S)); T.r = i * 313; T.age++; T.year++; T.yr = {}; SY.bizYears(T, SY.G(T)); if (!T.biz || T.q.some(q => q.id === 'b_can')) return T; } return null; };
+  const go = re => { const T = dry(); assert.ok(T && T.biz); T.q = T.q.filter(q => q.id === 'b_can'); const p = T.q[0].p, c = T.cash, v = SY.view(T); assert.ok(!/[{}]|undefined|NaN/.test(JSON.stringify([v.title, v.text].concat(...v.choices.map(c => [c.label, c.sub]))))); assert.ok(SY.choose(T, v.choices.findIndex(c => re.test(c.label[1])))); return [T, p, c]; };
+  let [T, p, c] = go(/own money/); eq(c - T.cash, p.raw); assert.ok(T.biz && T.biz.aid > 0); [T, , c] = go(/^Close/); assert.ok(!T.biz && T.cash >= c);
+  T = dry({ cash: 0 }); assert.ok(!T.biz, 'nobody can pay'); T = dry({ cash: 0, assets: [{ k: 'home', n: ['Nhà', 'Home'], v: 5e10, m: 1 }] }); assert.ok(T.biz && T.q.some(q => q.id === 'b_can'), 'the house can be mortgaged');
+});
+test('no age limit for owners', () => { const [S, b] = co({ q: 75 }); S.age = 90; S.year += 50; S.st.hp = 80; assert.ok(!SY.bizList(S, 'hkd')[0].why.some(w => /tuổi/.test(w[0]))); SY.bizYears(S, SY.G(S)); eq(S.biz, b); assert.ok(!b.off); });
 test('each answer to a losing year does what it says', () => {
   for (const k of [0, 1, 2, 3]) {
     const [S, b] = co({ neg: 1, last: { profit: -5e8, tax: 0, net: -5e8, rev: 5e9 } }), c = S.cash, e = b.eq, g = b.g; SY.enqueue(S, 'b_lo', { h: b.h, n: ['a', 'a'], v: SY.M(5e8), raw: 5e8, y: 1 }); const v = SY.view(S); eq(v.choices ? v.choices.length : 4, 4); SY.choose(S, k);
@@ -75,7 +82,7 @@ test('borrowed money cannot be carried off: selling right after a loan is no gai
   let n = 0; for (let i = 0; i < 30; i++) { const mk = l => { const [S, b] = co({ q: 75 }); S.r = i * 991 + 5; if (l) SY.capMove(S, b, 'loan', 1e12); S.age++; S.year++; S.yr = {}; SY.bizYears(S, SY.G(S)); return S.biz ? b.val + S.cash : 0; }; if (mk(1) > mk(0) + 2e8) n++; } assert.ok(n < 6, 'a loan alone made the company dearer ' + n + ' times');
 });
 test('a full fund keeps a losing company alive for longer', () => {
-  const run = fund => { let n = 0; for (let i = 0; i < 150; i++) { const [S, b] = co({ q: 30, neg: 1, cr: 1, fund, eq: 4e9 + fund }); S.r = i * 313 + 9; S.age++; S.year++; S.yr = {}; SY.bizYears(S, SY.G(S)); if (!S.biz) n++; } return n; };
+  const run = fund => { let n = 0; for (let i = 0; i < 150; i++) { const [S, b] = co({ q: 30, neg: 1, cr: 1, fund, eq: 4e9 + fund }); S.cash = 0; S.r = i * 313 + 9; S.age++; S.year++; S.yr = {}; SY.bizYears(S, SY.G(S)); if (!S.biz) n++; } return n; };
   const a = run(0), z = run(5e9); assert.ok(a > 2 * z, a + ' ' + z);
 });
 test('everyday business costs use the fund when it can pay, else the owner', () => {

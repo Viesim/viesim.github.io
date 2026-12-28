@@ -73,7 +73,7 @@ function play(seed, mode, opt) {
     /* studying abroad, and a career in front of an audience */
     { const lv = SY.osLevels(S); if (lv.length && R() < (mode === 'random' ? 0.5 : 0.2)) { const l = lv[pickI(lv.length)]; if (!S.fl.ielts) { SY.doAct(S, 'ielts'); drain(); }
       for (let n = 0; n < 4; n++) { const i = pickI(SY.OSU.length), gs = SY.osGovs(S, SY.OSU[i], l), k = R() < 0.4 && gs.length ? gs[pickI(gs.length)] : ''; checkText(SY.osApplyOff(S, i, l, k), 'osoff'); const r = SY.osApply(S, i, l, SY.OSF[pickI(SY.OSF.length)], k); if (r) { checkText(r.t, 'osApply'); stat.osa = 1; } }
-      const o = SY.osOffers(S).find(o => !SY.osGoOff(S, o)); if (o && S.edu.lv !== 'high' && R() < 0.6) { checkText(SY.osGo(S, o).t, 'osGo'); stat.os = 1; } } }
+      SY.setOsMe(S, R() < 0.5 ? 1 : 0); const o = SY.osOffers(S).find(o => !SY.osGoOff(S, o)); if (o && S.edu.lv !== 'high' && R() < 0.6) { checkText(SY.osGo(S, o).t, 'osGo'); stat.os = 1; } } }
     if (S.abroad && S.abroad.st === 1) stat.os = 1;
     if (!SY.starOff(S)) { if (!S.star && S.age < 40 && R() < (mode === 'random' ? 0.04 : 0.008)) checkText((SY.starStart(S, R() < 0.5 ? 'sing' : 'tik') || {}).t, 'star');
       if (S.star) { stat.star = 1; const w = S.star.tik ? 'tik' : 'sing'; if (!S.star.ft && R() < 0.1) checkText((SY.starFull(S, w) || {}).t, 'full'); for (let n = 0; n < SY.starCap(S); n++) { const l = SY.starActs(S, w); l.forEach(a => { checkText(a.l, a.id); checkText(a.s, a.id); checkText(a.off, a.id); }); const k = l.filter(a => !a.off && (mode === 'random' || !a.x)); if (k.length && !S.q.length) { const r = SY.doStar(S, w, k[pickI(k.length)].id); if (r) checkText(r.t, 'star'); drain(); if (!S.alive || !S.star || SY.starOff(S)) break; } } if (S.star && S.star.ft && R() < 0.05) SY.starPart(S); } }
@@ -90,6 +90,11 @@ function play(seed, mode, opt) {
     for (let n = mode === 'random' ? pickI(5) : pickI(3); n > 0 && list.length; n--) { const a = list.splice(pickI(list.length), 1)[0]; const r = SY.doAct(S, a.id, a.opts ? a.opts[pickI(a.opts.length)].v : undefined); if (r) checkText(r.t, a.id); drain(); if (!S.alive) break; }
     /* people */
     if (S.age > 22 && !g.partner && R() < 0.35) { SY.doAct(S, 'henho'); drain(); }
+    /* the other ways of meeting somebody */
+    if (S.age >= 16 && !SY.G(S).partner && R() < (mode === 'random' ? 0.4 : 0.1)) { const ks = Object.keys(SY.DTWAY), k = ks[pickI(ks.length)], sx = S.me.sex === 'M' ? 'F' : 'M'; ks.forEach(x => checkText(SY.dtOff(S, x), 'dtoff'));
+      if (SY.DTWAY[k].p) { const r = SY.dtMeet(S, k, sx); if (r) checkText(r.t, 'dt_' + k); } else if (SY.dtSearch(S, k, { sx, ag: pickI(4), ed: pickI(2), sr: pickI(4), pl: pickI(2), ph: pickI(2), vf: pickI(2) })) { stat.dt = 1; for (let i = 0; i < 6 && SY.dtList(S); i++) { const r = SY.dtLike(S, i); if (r) { checkText(r.t, 'dtlike'); drain(); } } } }
+    /* handing the business to family and taking it back */
+    for (const b of SY.allBiz(S)) { checkText(SY.handOff(S, b), 'handoff'); if (R() < (S.age > 60 ? 0.1 : 0.02)) { const w = SY.handWho(S); if (w.length) { const r = SY.handBiz(S, b, w[pickI(w.length)].id); if (r) checkText(r.t, 'hand'); } } else if (b.off && R() < 0.05) { const r = SY.backBiz(S, b); if (r) checkText(r.t, 'back'); } }
     for (const r of S.rel.slice()) { if (!r.alive || S.q.length) continue; const ac = SY.relActs(S, r).filter(a => !a.off && !['split', 'part'].includes(a.id) || (!a.off && R() < 0.02)); ac.forEach(a => { checkText(a.l, a.id); checkText(a.s, a.id); });
       if (r.role === 'partner' && S.age >= 25 && r.c > 50 && R() < 0.5) { const w = ac.find(a => a.id === 'wed'); if (w) { SY.doRel(S, r, 'wed'); drain(); continue; } }
       if (r.role === 'spouse' && !S.fl.trying && g.kids.length < 2 && R() < 0.35) { const w = ac.find(a => a.id === 'baby'); if (w) SY.doRel(S, r, 'baby'); }

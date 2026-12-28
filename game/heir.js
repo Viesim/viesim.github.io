@@ -220,10 +220,13 @@
     const row = E && E.rows.find(x => x.key === h.key), take = [], nm = []; let owe = 0, left = row ? row.v - row.tax : 0; const got = left;
     if (left) {
       N.tot.tax += row.tax;
-      /* người lớn nhận cơ sở kinh doanh trước, rồi mới tới nhà đất. Phần của mình đủ từ 60% giá trị cơ sở lớn nhất thì vay thêm để trả phần cho những người thừa kế khác (thiết kế của trò chơi) */
-      if (a >= 18) for (const b of SY.allBiz(S).filter(b => !b.off || b.ls || b.by !== undefined || b.sp !== undefined).sort((x, y) => y.val - x.val)) if (b.val > 0 && (b.val <= left || !N.biz && !b.ls && b.val * 0.6 <= left)) {
-        left -= b.val; if (left < 0) { owe = Math.round(-left); SY.borrow(N, 'biz', owe, 12); left = 0; } const z = JSON.parse(JSON.stringify(b)); N.hist.push({ k: z.k, b: z.i, a, z: null }); z.h = N.hist.length - 1; z.y = Math.max(1, z.y); if (z.ls) z.off = z.off || 0; else { z.off = 0; delete z.by; delete z.sp; } if (z.off) N.hist[z.h].z = a;
-        if (N.biz || z.off && N.biz) (N.more = N.more || []).push(z); else N.biz = z; z.hr = 1; take.push(SY.low(SY.bizName(z)));
+      /* nhận chính cơ sở kinh doanh trước (hand.js), rồi mới tới nhà đất. Chưa đủ 18 tuổi thì người giám hộ thuê quản lý trông tới khi lớn */
+      const tk = SY.heirTake(S, left, a); left = tk.left;
+      for (const x of tk.l) {
+        if (x.owe) { owe = x.owe; SY.borrow(N, 'biz', owe, 12); }
+        const z = JSON.parse(JSON.stringify(x.b)), run = !z.ls && a >= 18; N.hist.push({ k: z.k, b: z.i, a, z: null }); z.h = N.hist.length - 1; z.y = Math.max(1, z.y); z.own = x.own; z.val = x.val; delete z.by; delete z.sp; delete z.gu;
+        z.off = z.ls ? z.off || 0 : run ? 0 : 1; if (!z.ls && !run) z.gu = 1; if (z.off) N.hist[z.h].z = a;
+        if (N.biz || z.off) (N.more = N.more || []).push(z); else N.biz = z; z.hr = 1; take.push(x.own < 0.9995 ? X('{n} (giữ {o}%)', '{n} ({o}% of it)', { n: SY.low(SY.bizName(z)), o: SY.num(x.own * 100) }) : SY.low(SY.bizName(z)));
       }
       for (const b of S.assets.filter(SY.isProp).sort((x, y) => y.v - x.v)) if (b.v <= left) { left -= b.v; const c = JSON.parse(JSON.stringify(b)); delete c.u; delete c.let; delete c.ry; N.assets.push(c); take.push(b.n); }
       if (a >= 18) N.cash += Math.round(left); else N.inv.dep += Math.round(left);

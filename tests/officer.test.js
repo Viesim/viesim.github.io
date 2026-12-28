@@ -30,7 +30,7 @@ test('retired people can open and run a business, pay no insurance and keep the 
   const S = life(60, 'army'); set(S, { cp: 4, r: 7 }); S.si = { y: 36, sum: 36 * 2e7, un: 0, unBase: 0 }; SY.retire(S, 'pension'); assert.ok(S.ret.pen > 0);
   assert.ok(SY.bizList(S, 'cty').every(x => x.why.length), 'company waits 12 months'); assert.ok(SY.bizList(S, 'hkd').some(x => !x.why.length), 'household business does not');
   S.age++; S.yr = {}; assert.ok(SY.bizList(S, 'cty').some(x => !x.why.length)); SY.openBiz(S, 'hkd', 0); const y = S.si.y, c = S.tot.pens; S.eff = 2; SY.workYear(S); assert.ok(S.biz.last.rev > 0); eq(S.biz.last.si, 0); eq(S.si.y, y); assert.ok(S.tot.pens > c); assert.ok(S.xp._biz >= 1, 'the owner leads');
-  S.age = 80; assert.ok(SY.bizList(S, 'hkd').every(x => x.why.length)); const x = S.xp._biz; SY.workYear(S); eq(S.xp._biz, x);
+  S.age = 85; assert.ok(SY.bizList(S, 'cty').some(x => !x.why.length), 'no upper age'); const x = S.xp._biz; S.yr = {}; SY.workYear(S); eq(S.xp._biz, x + 1, 'still leads at 85');
 });
 test('an owner can take the pension and keep the business', () => {
   const S = life(61); S.me.sex = 'M'; SY.openBiz(S, 'hkd', 0); S.si = { y: 30, sum: 30 * 1e7, un: 0, unBase: 0 }; SY.enqueue(S, 'm_nghihuu'); const v = SY.view(S), i = v.choices.findIndex(c => /tiếp tục kinh doanh/.test(c.label[0])); assert.ok(i > 0); SY.choose(S, i); assert.ok(S.ret && S.ret.pen > 0 && S.biz && !S.biz.off);
