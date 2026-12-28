@@ -209,7 +209,7 @@
   SY.lastYears = function (S, b) { const l = b.last; return l && l.net < 0 ? Math.floor((isCo(b) ? liq(b) : Math.max(0, SY.ready(S))) / -l.net) : null; };
   /* công ty còn nhiều tài sản thì bán bớt để trả nợ, thay vì đóng cửa. Bán gấp chỉ được nửa giá (thông số trò chơi); phần còn lại phải đủ vốn thường lệ của ngành và đủ bảo đảm nợ vay */
   SY.trimFor = (b, v) => { const need = Math.round(v * 2), K = b.eq + (b.debt || 0) - liq(b) - need; return isCo(b) && need > 0 && K >= b.cap && K >= (b.debt || 0) / 0.8 ? need : 0; };
-  SY.trimCo = function (b, v) { const need = SY.trimFor(b, v); if (!need) return 0; SY.resize(b, -need); b.eq = Math.max(1, b.eq - (need - v)); b.val = Math.max(1, Math.round(b.val - (need - v) * b.own * 0.5)); return need; };
+  SY.trimCo = function (b, v) { const need = SY.trimFor(b, v); if (!need) return 0; b.br = Math.floor(b.br * (1 - need / (b.eq + (b.debt || 0) - liq(b)))); SY.resize(b, -need); b.eq = Math.max(1, b.eq - (need - v)); b.val = Math.max(1, Math.round(b.val - (need - v) * b.own * 0.5)); return need; };
   /* hết tiền: đóng cửa, bán thanh lý, trả nợ rồi chủ cầm phần còn lại */
   SY.bust = function (S, b) {
     const nm = SY.bizName(b), g = SY.G(S), back = Math.round((b.ls ? b.val * 0.05 : Math.max(0, Math.max(b.cap, b.eq - liq(b)) * (0.08 + rnd(S) * 0.2) + liq(b) - (b.debt || 0)) * b.own)); S.cash += back; SY.closeBiz(S, b);
@@ -249,23 +249,28 @@
 
   /* ---------- owner's actions, once a year each ---------- */
   const done = (S, b, k) => !!S.yr['bz_' + k + (b.h === undefined ? 0 : b.h)], mark = (S, b, k) => { S.yr['bz_' + k + (b.h === undefined ? 0 : b.h)] = 1; };
-  const brK = b => Math.max(1, b.g / 4), brC = b => Math.round(Math.max(b.cap * 0.7 * brK(b), isCo(b) ? SY.opBase(b) * 0.175 : 0) / 1e6) * 1e6;
+  const brK = b => Math.max(1, b.g / 4);
+  /* một chi nhánh của công ty tốn 70% vốn thường lệ của ngành, mở bao nhiêu cũng được nếu đủ tiền. Hộ kinh doanh giữ cách cũ, tối đa bốn */
+  const brC = (b, n) => Math.round(b.cap * 0.7 * (isCo(b) ? n || 1 : brK(b)) / 1e6) * 1e6;
+  /* mở càng nhiều so với số đang có thì quản lý càng loãng: mất 1 tới 12 điểm sức khỏe (thông số trò chơi) */
+  const brQ = (b, n) => isCo(b) ? Math.round(clamp(16 * n / (b.br + 4), 1, 12)) : 4;
+  const BRN = [1, 5, 20, 100, 500];
   SY.bizActs = function (S, b) {
     fix(b); if (b.off) return [];
     const A = [], add = (id, l, s, off, gp) => A.push({ id, l, s, off: off || null, gp: gp || 'dev' }), can = v => S.cash + S.inv.dep >= v, own = v => can(v) ? null : X('Bạn cần {v}', 'You need {v}', { v: M(v) }), lack = v => !SY.payer(b) ? own(v) : b.fund >= v ? null : X('Quỹ công ty mới có {f}, cần {v}', 'The company fund has {f}, it needs {v}', { f: M(b.fund), v: M(v) });
-    const c = brC(b), co = isCo(b), lim = co ? 30 : 4;
-    add('br', X('Mở thêm chi nhánh, {v}', 'Open a branch, {v}', { v: M(c) }), X('Đang có {n}. Tăng quy mô, nhưng quản lý loãng ra.', 'You have {n}. It adds size but stretches management.', { n: b.br }),
-      done(S, b, 'br') ? ['Mỗi năm một chi nhánh', 'One branch a year'] : b.br >= lim ? ['Đã đủ chi nhánh', 'No room for more branches'] : !b.y ? ['Hãy chạy một năm đã', 'Run it for a year first'] : b.q < 50 ? ['Sức khỏe cơ sở cần từ 50', 'Business health must be 50 or more'] : lack(c));
+    const c = brC(b), co = isCo(b), purse = SY.payer(b) ? b.fund : S.cash + S.inv.dep;
+    for (const n of BRN) if (n === 1 || (co && purse >= brC(b, n))) add(n > 1 ? 'br' + n : 'br', n > 1 ? X('Mở {k} chi nhánh, {v}', 'Open {k} branches, {v}', { k: n, v: M(brC(b, n)) }) : X('Mở thêm một chi nhánh, {v}', 'Open one more branch, {v}', { v: M(c) }), X('Đang có {n}. Tăng quy mô, nhưng quản lý loãng ra: sức khỏe giảm {q} điểm.', 'You have {n}. It adds size but stretches management: health falls by {q}.', { n: SY.grp(b.br), q: brQ(b, n) }),
+      done(S, b, 'br') ? ['Mỗi năm một đợt mở chi nhánh', 'One round of openings a year'] : !co && b.br >= 4 ? ['Hộ kinh doanh giữ tối đa bốn chi nhánh, hãy chuyển lên công ty', 'Four at most for a household business; turn it into a company'] : !b.y ? ['Hãy chạy một năm đã', 'Run it for a year first'] : b.q < 50 ? ['Sức khỏe cơ sở cần từ 50', 'Business health must be 50 or more'] : lack(brC(b, n)));
     if (!co) add('up', ['Chuyển lên công ty, 20 triệu', 'Turn it into a company, 20m'], ['Nộp thuế thu nhập doanh nghiệp, được gọi vốn và lên sàn. Phí là ước tính.', 'Pays corporate tax, can raise money and go public. The fee is an estimate.'], !b.y ? ['Hãy chạy một năm đã', 'Run it for a year first'] : T(b).farm ? ['Trại nuôi trồng giữ dạng hộ', 'Farms stay as households'] : lack(20e6), 'cap');
     SY.firmActs(S, b, add, k => done(S, b, k), lack, own);
     return A;
   };
   SY.doBiz = function (S, b, id) {
     const a = SY.bizActs(S, b).find(x => x.id === id); if (!a || a.off || S.q.length) return null;
-    const g = SY.G(S), nm = SY.bizName(b); let t; mark(S, b, id);
-    if (id === 'br') {
-      const c = brC(b); if (SY.payer(b)) b.fund -= c; else { g.pay(c); b.eq += c; } b.g = Math.min((isCo(b) ? 60 : 4.5 + 2 * (b.br + 1)) * Math.max(1, b.kf || 1), b.g + 0.5 * brK(b)); b.br++; b.q = clamp(b.q - 4);
-      t = X('{n} mở thêm chi nhánh, tổng cộng {k} chi nhánh.', '{n} opens a branch and now has {k}.', { n: nm, k: b.br }); if (b.br >= 5) g.ach('chuoi');
+    const g = SY.G(S), nm = SY.bizName(b); let t; const bn = /^br\d*$/.test(id) ? +id.slice(2) || 1 : 0; mark(S, b, bn ? 'br' : id);
+    if (bn) {
+      const c = brC(b, bn), co = isCo(b); b.q = clamp(b.q - brQ(b, bn)); if (co) SY.resize(b, c * 1.25); if (SY.payer(b)) b.fund -= c; else { g.pay(c); b.eq += c; } if (!co) b.g = Math.min((4.5 + 2 * (b.br + 1)) * Math.max(1, b.kf || 1), b.g + 0.5 * brK(b)); b.br += bn;
+      t = X('{n} mở thêm {j} chi nhánh, tổng cộng {k} chi nhánh.', bn > 1 ? '{n} opens {j} branches and now has {k}.' : '{n} opens a branch and now has {k}.', { n: nm, j: bn, k: SY.grp(b.br) }); if (b.br >= 5) g.ach('chuoi');
     } else if (id === 'up') { g.pay(20e6); b.up = 1; fix(b); t = X('{n} chuyển từ hộ kinh doanh lên công ty.', '{n} turns from a household business into a company.', { n: T(b).t }); }
     else t = SY.FIRM[id](S, b, g);
     S.d = null; log(S, t, 'work'); return { t };

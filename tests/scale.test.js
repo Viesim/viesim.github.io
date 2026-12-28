@@ -23,3 +23,9 @@ test('a company rich in assets sells some and shrinks instead of closing', () =>
   assert.ok(n > 5, 'seen ' + n);
 });
 test('opening big and selling at once loses money', () => { for (const i of SY.CO.keys()) { const S = rich(1e11); SY.openBiz(S, 'cty', i, { cap: 1e11 }); SY.sellBiz(S); assert.ok(S.cash < 9.5e10); } });
+test('branches have no cap: many at once, limited by money, one round a year, and opening too fast hurts', () => {
+  const S = rich(1.1e12), i = SY.CO.findIndex(c => c.id === 'nhahang'), b = SY.openBiz(S, 'cty', i, { cap: 1e11 }); Object.assign(b, { y: 3, q: 80, br: 200, fund: 1e12 }); b.eq += 1e12; const g = b.g, u = Math.round(b.cap * 0.7 / 1e6) * 1e6, f = b.fund;
+  assert.ok(SY.doBiz(S, b, 'br500')); eq(b.br, 700); eq(b.fund, f - Math.round(b.cap * 0.7 * 500 / 1e6) * 1e6); assert.ok(b.g > g * 2); eq(b.q, 68); assert.ok(SY.bizActs(S, b).filter(a => /^br/.test(a.id)).every(a => a.off), 'once a year');
+  S.yr = {}; const q = b.q; assert.ok(SY.doBiz(S, b, 'br')); eq(b.br, 701); eq(q - b.q, 1); S.yr = {}; b.fund = u * 6; const ids = SY.bizActs(S, b).filter(a => /^br/.test(a.id)).map(a => a.id); assert.deepStrictEqual(ids, ['br', 'br5']); eq(SY.doBiz(S, b, 'br20'), null);
+  const H = rich(1e11), h = SY.openBiz(H, 'hkd', 0); Object.assign(h, { y: 3, q: 80, br: 4 }); assert.deepStrictEqual(SY.bizActs(H, h).filter(a => /^br/.test(a.id)).map(a => !!a.off), [true]);
+});
