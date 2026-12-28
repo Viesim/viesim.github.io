@@ -91,3 +91,8 @@ test('student AI olympiad: regional round, then the final; stronger teams do bet
 test('medals and student prizes follow ability', () => {
   for (const [w, n] of [[SY.OLYW.qt, 3], [SY.IOAIW, 3], [SY.AISW, 3], [SY.AIW, 2]]) { ok(SY.tierP(w, 1.5, 1) > SY.tierP(w, 0, 1) && SY.tierP(w, 0, 1) > SY.tierP(w, -1.5, 1)); ok(SY.tierP(w, 1.5, n) > SY.tierP(w, -1.5, n)); }
 });
+test('the 150% top-graduate allowance is paid for five years, then stops with a line in the diary', () => {
+  let S; for (let s = 1; s < 60; s++) { S = SY.create({ seed: s, prov: 0 }); S.age = 22; S.year += 22; S.q = []; S.edu.lv = 'done'; S.edu.grade = 0; S.edu.deg = [{ lv: 'dh', f: 'it', gpa: 3.8, a: 22, pr: 0.8, n: ['CNTT', 'IT'] }]; S.fl.hsg = 1; S.yr = {}; S.log = [{ a: 22, y: S.year, i: [] }]; const B = SY.civilBoard(S); for (let i = 0; i < B.length && !S.job; i++) SY.civilExam(S, i, 10, 10); if (S.job) break; }
+  eq(S.job.tal, 5); eq(SY.payOf(S).parts.talY, 5); assert.ok(SY.payOf(S).parts.tal > 0); let paid = 0; for (let y = 0; y < 7; y++) { if (S.job.tal > 0) paid++; S.q = []; S.age++; S.year++; S.yr = {}; SY.workYear(S); }
+  eq(paid, 5); eq(S.job.tal, 0); eq(S.log.flatMap(l => l.i).filter(x => /Hết 5 năm phụ cấp thu hút/.test((x.t || x)[0])).length, 1);
+});

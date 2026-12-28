@@ -224,7 +224,7 @@
       /* lương chức vụ lãnh đạo xếp riêng không có phụ cấp vượt khung */
       const vk = own ? 0 : j.vk || 0, si = Math.round((hs * (1 + vk / 100) + pc) * B);
       const lx = SY.locPay(j, pc), cvr = SY.dutyRate(j.lv, lx.v > 0), cv = Math.round(si * cvr), tal = j.tal > 0 ? Math.round(hs * B * 1.5) : 0, pl = Math.round(hs * B * SY.lawPay(j));
-      return { p: { si, extra: cv + tal + lx.v, free: pl, zone: z, deps, bhtn: false }, parts: { hs, pc, vk, cv, cvr, tal, lx: lx.v, lxr: lx.r, cen: j.lv === 'c', pl, top: !!(p && j.lv === 'c' && p.o > 4) }, bonus: Math.round(si * 12 * 0.10 * bf + si * 0.8) };
+      return { p: { si, extra: cv + tal + lx.v, free: pl, zone: z, deps, bhtn: false }, parts: { hs, pc, vk, cv, cvr, tal, talY: j.tal, lx: lx.v, lxr: lx.r, cen: j.lv === 'c', pl, top: !!(p && j.lv === 'c' && p.o > 4) }, bonus: Math.round(si * 12 * 0.10 * bf + si * 0.8) };
     }
     if (j.k === 'unit') {
       const u = UNIT[j.u], lp = u.occ === 'lecturer' ? SY.lecPay(S) : null;
@@ -259,7 +259,7 @@
     const tbl = j.k === 'civil' ? NG[j.ng].c : hangOf(j)[j.hang], stepY = r === 1 ? 99 : 3;
     if (j.disc) { j.disc--; }
     if (j.k === 'unit') { const o = UNIT[j.u].occ; S.xp[o] = (S.xp[o] || 0) + 1; } else S.xp['_civ'] = (S.xp['_civ'] || 0) + 1;
-    if (j.tal > 0) j.tal--;
+    if (j.tal > 0 && !--j.tal) log(S, ['Hết 5 năm phụ cấp thu hút sinh viên xuất sắc. Phiếu lương từ nay ngắn đi một dòng, và là dòng dài nhất.', 'The five years of top-graduate allowance are over. Your payslip is one line shorter from now on, and it was the biggest line.'], 'work');
     if (j.post) { j.py = (j.py || 0) + 1; const p = POST[j.post]; if ((p.hs || p.hsBig) && j.py % 5 === 0) j.nk = 1; }
     const early = r === 4 && j.rate.slice(-2).every(x => x === 4) && j.by >= 2 && chance(S, 0.35);
     const tu = j.k === 'unit' && UNIT[j.u].tu;
