@@ -151,7 +151,7 @@
     if (high || r.stu) {
       const x = major(N, o.f, med ? (m => /Răng/.test(m.vi) === (o.id === 'dentist') && (o.id === 'dentist' || m.vi === 'Y khoa')) : null);
       if (x) { const U = D.uni[x.u], m = U.maj[x.m], g = gpaOf(N); N.edu.deg.push({ lv: 'dh', u: x.u, m: x.m, f: m.f, gpa: g, xl: SY.rankOf(g), a: 22, pr: SY.prestige(U, m) }); N.gradAge = 22; }
-      if (med) { N.fl.prac = 1; N.fl.lic = Math.min(a, 26); }
+      if (med) { N.fl.prac = 1; N.fl.lic = Math.min(a, 26); if (a >= 30) N.doc = { ex: 24, lv: 'ck1', sp: o.id === 'dentist' ? 'rhm' : pick(N, ['noi', 'nhi', 'san', 'ngoai']), la: 29 }; }
     } else if (o.ed === 'vocational') N.edu.deg.push({ lv: 'tc', f: o.f[0], n: [o.vi, o.en], sn: ['trường nghề của tỉnh', 'the provincial vocational college'], a: 19, gpa: 2.8, pr: 0.35 });
     if (!high && !r.stu && a < 19) return;                    // vừa xong lớp 12, chưa đi làm
     const end = Math.min(a, LAW.retire[N.me.sex]), yrs = Math.max(0, end - from), ks = SY.LVS; let lv = Math.min(3, SY.lvOf(yrs)); while (lv > 0 && !o.pay[ks[lv]]) lv--;

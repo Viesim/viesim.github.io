@@ -64,7 +64,7 @@
   SY.OSAGE = { dh: 40, all: 60 };
   SY.osLevels = function (S) {
     const e = S.edu, l = [], best = e.deg.filter(d => d.lv === 'dh').reduce((a, d) => Math.max(a, d.gpa || 0), 0);
-    if (S.jail || S.mil || S.abroad || SY.wayOut(S) || S.fl.con || S.age > SY.OSAGE.all || SY.isCadet(S)) return l;
+    if (S.jail || S.mil || S.abroad || SY.inResidency(S) || SY.wayOut(S) || S.fl.con || S.age > SY.OSAGE.all || SY.isCadet(S)) return l;
     if (!SY.hasDeg(S, 'dh') && S.age <= SY.OSAGE.dh && ((e.lv === 'high' && e.grade === 12) || (e.exam && e.exam.pass && !e.voc && !(e.uni && e.uni.y > 0)))) l.push('dh');
     if (SY.hasDeg(S, 'dh') && !SY.hasDeg(S, 'ths') && !e.uni && !e.pg) l.push('ths');
     if ((SY.hasDeg(S, 'ths') || best >= 3.4) && !SY.hasDeg(S, 'ts') && !e.uni && !e.pg) l.push('ts');
@@ -163,7 +163,7 @@
   const close = S => { const h = S.hist[S.abroad.h]; if (h && h.k === 'os' && h.z === null) h.z = S.age; };
   /* về nước; how: 'deg' học xong, 'drop' bỏ dở, 'work' sau vài năm đi làm */
   SY.osHome = function (S, how) {
-    const a = S.abroad, g = SY.G(S); if (!a || !a.st) return null; close(S); S.abroad = null; S.edu.lv = 'done';
+    const a = S.abroad, g = SY.G(S); if (!a || !a.st) return null; const lump = SY.osLump(S); if (lump) { S.cash += lump; log(S, X('Bạn nhận một lần {v} tiền hưu trí đã đóng ở nước ngoài (ước tính).', 'You take {v} of foreign pension savings in one payment (estimate).', { v: M(lump) }), 'money'); } close(S); S.abroad = null; S.edu.lv = 'done';
     if (how === 'drop' && a.gov === 'nn') { const v = Math.round((U[a.sc].t + SY.OSC[a.ct].live) * Math.max(1, a.y)); SY.borrow(S, 'duhoc', v, 10); log(S, X('Bỏ học giữa chừng, bạn phải hoàn trả toàn bộ chi phí đào tạo {v} cho ngân sách nhà nước.', 'You left before finishing, so you must repay the whole {v} cost of the course to the state budget.', { v: M(v) }), 'money'); }
     if (how !== 'drop') { S.gradAge = S.age; if (!S.ret && S.age < 60) { SY.enqueue(S, 'aw_moi'); SY.enqueue(S, 'm_ratruong'); } } else S.gradAge = S.age;
     g.fx({ joy: 6 }); S.d = null;
@@ -173,7 +173,7 @@
   /* ---------- one year ---------- */
   SY.osYear = function (S, g) {
     const a = S.abroad, s = U[a.sc], C = SY.OSC[s.c]; S.fl.abroadYrs = (S.fl.abroadYrs || 0) + 1;
-    if (a.st === 2) return osWork(S, g);
+    if (a.st === 2) return SY.osWorkYear(S, g);
     a.y++; const prep = a.lv === 'dh' && C.lg && s.b > 1 && a.y === 1, free = a.gov || (a.lv === 'ts' && a.sch >= 1);
     let gp = 2.95 + (S.st.iq - 66) / 30 * 0.75 - [0, 0.3, 0.2, 0.1, 0][s.b] + [-0.35, 0, 0.27][S.eff] - a.pt * 0.1 + rn(S) * 0.17; gp = Math.round(clamp(gp, 0.8, 4) * 100) / 100;
     if (!prep) a.gs.push(gp);
@@ -204,15 +204,4 @@
     return X('Cả năm tốn {c}: {l}.', 'The year costs {c}: {l}.', { c: M(c), l: [0, 1].map(k => p.map(x => k ? M(x[0])[1] + ' ' + x[2] : x[1] + ' ' + M(x[0])[0]).join(', ') || (k ? 'unpaid' : 'chưa ai trả')) });
   };
   SY.osStayP = S => { const a = S.abroad, s = U[a.sc]; return clamp(SY.OSC[s.c].stay + [0, 0.2, 0.12, 0.03, -0.08][s.b] + (S.st.iq - 65) / 200 + (['it', 'electronics', 'engineering'].includes(a.f) ? 0.1 : 0), 0.08, 0.9); };
-  SY.osStay = function (S) {
-    const a = S.abroad, D = SY.D, l = D.occ.map((o, i) => i).filter(i => !D.occ[i].off && D.occ[i].f.includes(a.f) && D.occ[i].ed === 'university' && D.occ[i].id !== 'pilot'), l2 = l.length ? l : D.occ.map((o, i) => i).filter(i => D.occ[i].f.includes(a.f) && !D.occ[i].off && D.occ[i].id !== 'pilot');
-    a.st = 2; a.left = 3; a.wy = 0; a.o = l2.length ? l2[ri(S, 0, l2.length - 1)] : D.occIx ? D.occIx.marketing : 0;
-    close(S); S.hist.push({ k: 'os', w: 1, sc: a.sc, o: a.o, a: S.age, z: null }); a.h = S.hist.length - 1;
-  };
-  function osWork(S, g) {
-    const a = S.abroad, C = SY.OSC[a.ct], o = SY.D.occ[a.o], sv = Math.round(C.sv * (0.8 + rnd(S) * 0.4) / T) * T; a.left--; a.wy = (a.wy || 0) + 1; a.y++;
-    S.cash += sv; S.tot.gross += Math.round(sv * 2.6); S.xp[o.id] = (S.xp[o.id] || 0) + 1; S.top = S.top || {}; S.top[o.id] = Math.max(S.top[o.id] || 0, Math.min(3, SY.lvOf(S.xp[o.id]))); S.fl.osw = (S.fl.osw || 0) + 1;
-    g.fx({ joy: -1 }); S.d = null; log(S, X('Một năm đi làm ở {c}, nghề {o}: bạn để dành được {v}.', 'A year of work in {c} as a {o}: you save {v}.', { c: C.t, o: SY.low([o.vi, o.en]), v: M(sv) }), 'work');
-    if (a.left <= 0) SY.enqueue(S, 'os_hetvisa');
-  }
 })(globalThis.SY = globalThis.SY || {});

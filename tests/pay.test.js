@@ -24,8 +24,8 @@ test('experienced pay is close to the survey medians', () => {
   for (const [id, xp, v] of [['software', 4, 28e6], ['software', 8, 40e6], ['ai_data', 2, 23.5e6], ['ai_data', 4, 34e6], ['devops_security', 4, 32.5e6]]) {
     const g = mid(offers(id, xp).map(b => b.gross / b.rp)); assert.ok(Math.abs(g / v - 1) < 0.13, id + ' after ' + xp + ' years: ' + g + ' vs ' + v); }
 });
-test('only IT levels with worker surveys skip the job-ad factor', () => {
-  assert.deepEqual(SY.D.occ.filter(o => o.sv).map(o => o.id).sort(), ['ai_data', 'devops_security', 'software', 'tester']);
+test('only IT levels with worker surveys and private doctors skip the job-ad factor', () => {
+  assert.deepEqual(SY.D.occ.filter(o => o.sv).map(o => o.id).sort(), ['ai_data', 'devops_security', 'doctor', 'software', 'tester']);
   eq(SY.adK(occ('software'), 0), 1); eq(SY.adK(occ('tester'), 0), SY.PAYK); eq(SY.adK(occ('tester'), 2), 1); eq(SY.adK(occ('hr'), 2), SY.PAYK);
 });
 test('internship pay depends on the major', () => {

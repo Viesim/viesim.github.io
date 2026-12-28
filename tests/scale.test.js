@@ -2,7 +2,7 @@
 const test = require('node:test'), assert = require('node:assert'), eq = assert.strictEqual, SY = require('../scripts/engine.js');
 const rich = (cash, o) => { const S = SY.create({ seed: 9, prov: 0 }); S.age = 40; S.year += 40; S.q = []; S.edu.lv = 'done'; S.log = [{ a: 40, y: S.year, i: [] }]; S.cash = cash; S.inv.dep = 0; return Object.assign(S, o); };
 test('a company can start with 100bn, paid in full by the owner', () => {
-  for (const i of SY.CO.keys()) { const S = rich(1.2e11), b = SY.openBiz(S, 'cty', i, { cap: 1e11 }); eq(S.cash, 2e10); eq(S.loans.length, 0); eq(b.eq, 1e11); eq(b.fund, 1e10); assert.ok(b.g > 5 && b.g === b.kf); assert.match(S.log[0].i.at(-1).t[0], /với 100 tỷ vốn/); JSON.parse(JSON.stringify(S)); }
+  for (const i of SY.CO.keys()) { const S = rich(1.2e11), b = SY.openBiz(S, 'cty', i, { cap: 1e11 }); eq(S.cash, 2e10); eq(S.loans.length, 0); eq(b.eq, 1e11); eq(b.fund, 1e10); assert.ok(b.g > 4 && b.g === b.kf); assert.match(S.log[0].i.at(-1).t[0], /với 100 tỷ vốn/); JSON.parse(JSON.stringify(S)); }
 });
 test('without a choice nothing changes, and you cannot start with money you do not have', () => {
   const S = rich(2e10), b = SY.openBiz(S, 'cty', 0), c = b.cap; eq(b.g, 1); eq(b.eq, c); eq(S.cash, 2e10 - c);

@@ -40,7 +40,7 @@
   const NEAR = { it: ['electronics', 'science'], electronics: ['it', 'engineering'], finance: ['business'], business: ['finance', 'logistics'] };
 
   /* đang học toàn thời gian, tại ngũ hoặc ở nước ngoài thì không nhận việc trong nước */
-  SY.canWork = S => S.alive && S.age >= 15 && !S.edu.uni && !S.edu.voc && !S.mil && !S.abroad && !S.jail && !SY.wayOut(S) && !(S.sin && S.sin.run !== undefined) && !(S.edu.pg && S.edu.pg.ft) && S.edu.lv !== 'high' && S.edu.lv !== 'sec';
+  SY.canWork = S => S.alive && S.age >= 15 && !S.edu.uni && !S.edu.voc && !S.mil && !S.abroad && !S.jail && !SY.wayOut(S) && !(S.sin && S.sin.run !== undefined) && !(S.edu.pg && S.edu.pg.ft) && !SY.inResidency(S) && S.edu.lv !== 'high' && S.edu.lv !== 'sec';
   /* tin tuyển dụng thường ghi cao hơn lương thực trả: hệ số 0,85 là ước tính, chọn để lương trung vị gần với thống kê lao động */
   const PAYK = 0.78; SY.PAYK = PAYK;
   /* bậc lương lấy từ khảo sát người đi làm (o.sv) không phải mức ghi trên tin tuyển nên không nhân hệ số này */
@@ -60,10 +60,11 @@
     const rp = e === null || lv > 4 ? 1 : D.emp[e].rp || 1, est = lv > 4 || (o.est || []).includes(rg.lv) || (e !== null && !!D.emp[e].gk) || rp !== 1 || SY.awPay(S, o, rg.lv) > 1;
     const lk = SY.beaPay(S, o);                       // ngoại hình: chỉ ở nghề gặp khách, trait.js
     const aw = SY.awPay(S, o, rg.lv);                // giải thưởng: lương khởi điểm cao hơn (ước tính)
-    let gross = (lo + (hi - lo) * (0.05 + rnd(S) * 0.55)) * adK(o, rg.lv) * k * pr * rp * aw * lk * (SY.payK(P));
+    const dk = SY.docK(S, o, rg.lv);                 // bác sĩ: chuyên khoa và trình độ, doctor.js
+    let gross = (lo + (hi - lo) * (0.05 + rnd(S) * 0.55)) * adK(o, rg.lv) * k * pr * rp * aw * lk * dk * (SY.payK(P));
     gross = Math.max(LAW.minWage[P.zone - 1] * (['none', 'thpt'].includes(o.ed) ? 1.02 : 1.12), gross);
     gross = Math.round(gross / 1e5) * 1e5;
-    const diff = (gross / adK(o, rg.lv) / pr / k / rp / aw / lk - lo) / Math.max(1, hi - lo);
+    const diff = (gross / adK(o, rg.lv) / pr / k / rp / aw / lk / dk - lo) / Math.max(1, hi - lo);
     return { o: D.occ.indexOf(o), e, prov: loc, lv: rg.lv, gross, est, rp, diff: clamp(diff, 0, 1), k: e === null ? 'private' : D.emp[e].k };
   }
   /* Bảng tuyển dụng của năm */
@@ -213,7 +214,7 @@
     if (j.k === 'gig') { j.gross = Math.round(j.gross * (0.94 + rnd(S) * 0.13) / 1e5) * 1e5; return; }
     /* tăng lương thực tế */
     let r = -0.005 + (j.perf - 45) / 900 + rnd(S) * 0.02;
-    const top = range(o, j.lv, j.e).r[1] * (j.lv > 4 ? SY.payK(SY.prov(S)) : 0.95);
+    const top = range(o, j.lv, j.e).r[1] * (j.lv > 4 ? SY.payK(SY.prov(S)) : 0.95) * SY.docK(S, o, j.lv);
     if (j.gross > top) r = Math.min(r, 0);
     j.gross = Math.round(j.gross * (1 + r) / 1e5) * 1e5;
     SY.climb(S);                                     // thăng tiến: career.js

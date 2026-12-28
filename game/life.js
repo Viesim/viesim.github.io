@@ -223,7 +223,7 @@
     if (adult) {
       const c = costs(S), sp = g.spouse;
       /* học hoặc làm ở nước ngoài: phần ăn ở của mình đã tính trong chi phí bên đó, ở nhà chỉ còn vợ chồng con cái */
-      if (S.abroad && S.abroad.st) { const f = sp ? 0.42 : 0; c.total -= Math.round(c.live * (1 - f)); c.live = Math.round(c.live * f); if (!sp && !g.kids.length) { c.total -= c.rent; c.rent = 0; } }
+      if (S.abroad && S.abroad.st) { const f = sp && !S.abroad.fam ? 0.42 : 0; c.total -= Math.round(c.live * (1 - f)); c.live = Math.round(c.live * f); if (!sp && !g.kids.length) { c.total -= c.rent; c.rent = 0; } }
       if (sp && sp.net) { S.cash += sp.net; led.inc += sp.net; }
       S.cash -= c.total; led.out += c.total; led.c = c;
       S.lastCost = c;
@@ -366,6 +366,7 @@
     SY.schoolYear(S);
     SY.marketYear(S);
     SY.workYear(S);
+    SY.docYear(S);
     SY.starYear(S);
     if (S.age >= 18) moneyYear(S); else SY.pocket(S);
     SY.familyYear(S);

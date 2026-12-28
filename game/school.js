@@ -250,7 +250,7 @@
     log(S, X('Bạn tốt nghiệp {m}, {u}, loại {x} (GPA {g}).', 'You graduate in {m} from {u}: {x} (GPA {g}).', { m: [m.vi, m.en], u: [U.vi, U.en], x: xl, g: num(gp, 2) }), 'edu', { k: 'grad', u: u.u, m: u.m, gpa: gp, xl });
     if (gp >= 3.6) g.ach('thukhoa');
     if (SY.cadet(U, m)) SY.enqueue(S, 'm_lucluong', { k: m.f === 'police' ? 'police' : 'army' });
-    else if (!S.job) { SY.enqueue(S, 'aw_moi'); SY.enqueue(S, 'm_ratruong'); }
+    else { if (m.f === 'medicine') SY.enqueue(S, 'dr_nt'); if (!S.job) { SY.enqueue(S, 'aw_moi'); SY.enqueue(S, 'm_ratruong'); } }
   }
   SY.prestige = (u, m) => m.c30 ? clamp((m.c30 - 15) / 14.5, 0, 1) : u.ty === 'private' ? 0.72 : 0.5;
 

@@ -52,7 +52,7 @@
       L(l, ['Công việc, chức vụ', 'Job and position'], LEAD(S)); if (j) L(l, ['Kết quả làm việc', 'Results at work'], clamp(((j.perf === undefined ? 55 : j.perf) - 55) / 5, -6, 6));
       if (S.biz) L(l, ['Việc kinh doanh', 'Your business'], S.biz.cr ? -4 : clamp((S.biz.q - 48) / 5, -4, 6));
       if (S.ret) L(l, ['Đã nghỉ hưu', 'Retired'], 3);
-      if (a >= 24 && a < 60 && !j && !S.biz && !S.ret && !S.edu.uni && !SY.starFt(S) && !S.abroad && !S.mil) L(l, ['Không có việc làm', 'Out of work'], -5);
+      if (a >= 24 && a < 60 && !j && !S.biz && !S.ret && !S.edu.uni && !SY.starFt(S) && !S.abroad && !S.mil && !SY.inResidency(S)) L(l, ['Không có việc làm', 'Out of work'], -5);
       const fm = S.rel.filter(r => r.alive && r.role !== 'friend'); if (fm.length) L(l, ['Tình cảm gia đình', 'Family ties'], clamp((fm.reduce((s, r) => s + r.c, 0) / fm.length - 62) / 7, -5, 4));
       if (S.dep) L(l, ['Đại biểu dân cử', 'Elected deputy'], 6);
     }

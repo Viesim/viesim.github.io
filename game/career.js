@@ -44,7 +44,7 @@
   /* khoảng lương trước thuế của một nấc ở nơi đang làm */
   SY.rungPay = function (S, lv) {
     const j = S.job, o = SY.D.occ[j.o], x = lv > 4 ? { r: SY.exeRange(o, lv, j.e) } : SY.payRange(o, lv); if (!x) return null;
-    const k = SY.adK(o, lv) * SY.payK(SY.prov(S)); return x.r.map(v => Math.round(v * k / 5e5) * 5e5);
+    const k = SY.adK(o, lv) * SY.payK(SY.prov(S)) * SY.docK(S, o, lv); return x.r.map(v => Math.round(v * k / 5e5) * 5e5);
   };
 
   /* ---------- who may go up, and how likely ---------- */
@@ -105,7 +105,7 @@
   SY.rise = function (S, to) {
     const j = S.job, g = SY.G(S); if (!j) return null; const was = S.d; let t;
     if (corp(S)) {
-      const o = SY.D.occ[j.o], x = to > 4 ? { r: SY.exeRange(o, to, j.e) } : SY.payRange(o, to), want = (x.r[0] + (x.r[1] - x.r[0]) * (0.1 + rnd(S) * 0.3)) * SY.adK(o, to) * SY.payK(SY.prov(S));
+      const o = SY.D.occ[j.o], x = to > 4 ? { r: SY.exeRange(o, to, j.e) } : SY.payRange(o, to), want = (x.r[0] + (x.r[1] - x.r[0]) * (0.1 + rnd(S) * 0.3)) * SY.adK(o, to) * SY.payK(SY.prov(S)) * SY.docK(S, o, to);
       j.lv = to; j.ly = 0; j.up = 0; (S.top = S.top || {})[o.id] = Math.max(S.top[o.id] || 0, to); j.gross = r1(Math.max(j.gross * (to > 4 ? 1.2 : 1.1), want));
       t = X('Bạn được thăng chức ở {e}: {l}. Lương mới {g} một tháng.', 'You are promoted at {e}: {l}. New salary: {g} a month.', { e: SY.empName(j), l: SY.lvName(o, to), g: M(j.gross) });
       g.fx({ joy: to > 4 ? 9 : 7, rep: to > 4 ? 5 : 3 }); S.d = was; log(S, t, 'work', { k: 'pay', s: law.payslip(SY.payOf(S).p), o: j.o, e: j.e });

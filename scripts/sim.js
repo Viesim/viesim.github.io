@@ -106,10 +106,19 @@ function play(seed, mode, opt) {
     }
     if (S.age >= 18 && S.cash > 30e6 && R() < 0.35) { const id = SY.STK[pickI(12)].id, r = SY.trade(S, id, SY.canBuy(S, id, 0.1 + R() * 0.4)); if (r) { checkText(r.t, 'trade'); stat.tr = (stat.tr || 0) + 1; } }
     for (const id of Object.keys(S.ex ? S.ex.h : {})) if (R() < 0.12) checkText((SY.trade(S, id, -Math.ceil(S.ex.h[id][0] * (R() < 0.5 ? 0.5 : 1))) || {}).t, 'trade');
+    /* doctors, working abroad, travel */
+    if (SY.medDeg(S)) { SY.docPath(S).forEach(x => checkText(x.t, 'docPath')); for (const lv of ['ck1', 'ck2']) { const w = SY.ckWhy(S, lv); w.forEach(x => checkText(x, 'ck')); if (!w.length && R() < 0.5) { const l = SY.docSps(S), r = SY.ckGo(S, lv, l[pickI(l.length)]); if (r) { checkText(r.t, 'ck'); stat['z_' + lv] = 1; } } } }
+    for (const a of SY.osActs(S)) { checkText(a.l, a.id); checkText(a.s, a.id); checkText(a.off, a.id); if (!a.off && a.id !== 'home' && R() < 0.25) { const r = SY.doOs(S, a.id); if (r) { checkText(r.t, a.id); stat['ow_' + a.id] = 1; } } }
+    if (S.age >= 18 && R() < 0.12) { const l = Object.keys(SY.DEST), id = l[pickI(l.length)], w = Object.keys(SY.TWHO)[pickI(4)], y = pickI(3); checkText(SY.tripOff(S, id, y, w), 'trip'); const r = SY.doTrip(S, id, y, w); if (r) { checkText(r.t, 'trip'); stat.trip = (stat.trip || 0) + 1; } }
     for (const b of SY.allBiz(S)) {
       if (b.off) { if (R() < 0.1) checkText((SY.stake(S, b, R() < 0.7 ? -1 : 1) || {}).t, 'stake'); continue; }
-      if (mode === 'owner') { SY.setLever(b, 'kp', b.q > 45 ? 2 : 0); SY.setLever(b, 'st', 2); SY.setLever(b, 'mk', b.q > 55 ? 1 : 0); }
-      else if (R() < 0.3) { const k = ['pr', 'st', 'mk', 'kp'][pickI(4)]; SY.setLever(b, k, k === 'kp' && b.y > 2 ? 2 : pickI(3)); }
+      if (mode === 'owner') { SY.setLever(b, 'kp', b.q > 45 ? 2 : 0); SY.setLever(b, 'st', 2); SY.setProd(b, 'mk', b.q > 55 ? 1 : 0); }
+      else if (R() < 0.3) { const k = ['st', 'kp'][pickI(2)]; SY.setLever(b, k, k === 'kp' && b.y > 2 ? 2 : pickI(3)); }
+      if (R() < 0.4) { const k = ['in', 'px', 'out', 'mk', 'ch'][pickI(5)]; SY.setProd(b, k, { in: pickI(4), px: 80 + pickI(13) * 5, out: R() < 0.6 ? 0 : 70 + pickI(80), mk: pickI(4), ch: pickI(3) }[k]); if (R() < 0.3) SY.setProd(b, 'px', SY.prodBest(S, b)); checkNum(SY.prodEst(S, b), 'prodEst'); stat.z_pd = 1; }
+      for (let i = (b.of || []).length - 1; i >= 0; i--) { const o = b.of[i]; checkText(SY.dealText(S, b, o), 'deal ' + o.k); checkText(SY.dealWho(o), 'who'); checkText(SY.dealOff(S, b, o), 'dealOff'); const r = R() < 0.3 ? SY.dealHaggle(S, b, i) : null; if (r) checkText(r.t, 'haggle'); if (b.of[i] !== o) continue; const q = R() < 0.6 ? SY.dealSign(S, b, i) : SY.dealDrop(S, b, i); if (q) { checkText(q.t, 'sign'); stat['d_' + o.k] = 1; } }
+      if (R() < 0.3) { const k = Object.keys(SY.DEAL)[pickI(7)], r = SY.dealSeek(S, b, k); checkText(SY.seekOff(S, b, k), 'seek'); if (r) checkText(r.t, 'seek'); }
+      if (b.dl && b.dl.length && R() < 0.08) checkText((SY.dealBreak(S, b, pickI(b.dl.length)) || {}).t, 'break');
+      if (SY.bizT(b).ai && R() < 0.2) checkText((SY.setDir(S, b, pickI(3)) || {}).t, 'dir');
       for (const a of SY.bizActs(S, b)) { checkText(a.l, a.id); checkText(a.s, a.id); checkText(a.off, a.id); if (!a.off && R() < 0.3) { checkText((SY.doBiz(S, b, a.id) || {}).t, a.id); stat['z_' + a.id] = 1; } }
       if (!SY.allBiz(S).includes(b)) continue;
       if (SY.isCo(b) && R() < 0.1) SY.setPayer(b, R() < 0.8 ? 1 : 0); if (mode === 'owner' && b.fund > 2e7) SY.capMove(S, b, 'exp', b.fund * 0.8);

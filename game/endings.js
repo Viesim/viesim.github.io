@@ -50,6 +50,8 @@
   SY.ending = S => { const e = E.find(x => x[3](S)); return { id: e[0], t: e[1], d: e[2] }; };
 
   SY.ACH = {
+    noitru: ['Tốt nghiệp bác sĩ nội trú', 'Finished medical residency'], ck2: ['Bác sĩ chuyên khoa II', 'Second specialist degree'], doitac: ['Ký mười hợp đồng', 'Signed ten contracts'],
+    dinhcu: ['Mười năm đi làm ở nước ngoài', 'Ten years of work abroad'], dukhach: ['Đi mười nơi khác nhau', 'Visited ten places'], namchau: ['Đặt chân tới năm châu', 'Set foot on five continents'],
     hsg: ['Giải học sinh giỏi quốc gia', 'National olympiad prize'], olyqt: ['Huy chương Olympic quốc tế', 'International olympiad medal'], olpsv: ['Giải Olympic sinh viên', 'Student olympiad prize'], ioai: ['Huy chương Olympic AI quốc tế', 'International AI olympiad medal'], olpai: ['Giải Olympic AI sinh viên', 'Student AI olympiad prize'], icpc: ['Dự chung kết thế giới ICPC', 'ICPC World Finalist'], thukhoa: ['Tốt nghiệp loại xuất sắc', 'Graduated with highest honours'], tiensi: ['Bảo vệ luận án tiến sĩ', 'Earned a doctorate'], pgs: ['Phó giáo sư', 'Associate professor'], gs: ['Giáo sư', 'Professor'], truonglab: ['Trưởng phòng thí nghiệm', 'Head of a laboratory'], hocbong: ['Học bổng 100% học phí', 'A 100% tuition scholarship'],
     xuatngu: ['Hoàn thành nghĩa vụ quân sự', 'Completed military service'], congchuc: ['Đỗ công chức', 'Passed the civil service exam'], lanhdao: ['Giữ chức vụ lãnh đạo', 'Held a leadership post'], caocap: ['Cán bộ cấp cao', 'Reached the top tier of government'],
     daibieu: ['Trúng cử đại biểu', 'Elected as a deputy'], tuong: ['Lên hàm tướng', 'Promoted to general'], quanly: ['Lên quản lý', 'Became a manager'], giamdoc: ['Ngồi ghế giám đốc', 'Made director'], tgd: ['Tổng giám đốc', 'Chief executive'], dungdau: ['Đứng đầu một đơn vị công', 'Headed a public institution'], doanhnhan: ['Công ty vượt 30 tỷ doanh thu', 'Company revenue above 30bn'],
@@ -78,6 +80,7 @@
     if (S.mil) return ['Đang làm nghĩa vụ quân sự', 'Doing military service'];
     if (S.abroad && S.abroad.st) return S.abroad.st === 1 ? X('Du học {n}, {c}', 'Studying at {n}, {c}', { n: SY.OSU[S.abroad.sc].n, c: SY.OSC[S.abroad.ct].t }) : X('{o} ở {c}', '{o} in {c}', { o: [SY.D.occ[S.abroad.o].vi, SY.D.occ[S.abroad.o].en], c: SY.OSC[S.abroad.ct].t });
     if (S.abroad) return X('Đang làm việc ở {n}', 'Working in {n}', { n: SY.ABROAD[S.abroad.c].t });
+    if (SY.inResidency(S)) return X('Bác sĩ nội trú năm {y}, {s}', 'Resident, year {y}, {s}', { y: S.doc.nt.y + 1, s: SY.low(SY.DSP[S.doc.nt.sp].t) });
     if (S.job) { const a = SY.jobTitle(S.job), b = SY.jobPlace(S.job); return [a[0] + ' · ' + b[0], a[1] + ' · ' + b[1]]; }
     if (SY.starFt(S)) { const w = S.star.ft; return X('{t} · {n} người theo dõi', '{t} · {n} followers', { t: SY.starTier(S, w), n: SY.fans(S.star[w].f) }); }
     if (S.biz) { const t = SY.bizName(S.biz); return X('Chủ {t}', 'Owner, {t}', { t: SY.low(t) }); }
@@ -94,6 +97,7 @@
     if (h.k === 'civil') return [['Công chức', 'Civil servant'], h.n];
     if (h.k === 'unit') return [SY.UNIT[h.u].t, h.n];
     if (h.k === 'army' || h.k === 'police') return [['Sĩ quan', 'Officer'], h.n];
+    if (h.k === 'nt') return [['Bác sĩ nội trú', 'Resident doctor'], SY.DSP[h.sp].t];
     if (h.k === 'star') return [SY.STARK[h.w], ['Tự do', 'Self-employed']];
     if (h.k === 'os') { const s = SY.OSU[h.sc], c = SY.OSC[s.c].t; return h.w ? [[SY.D.occ[h.o].vi, SY.D.occ[h.o].en], c] : [X('Du học {l}', 'Study abroad, {l}', { l: SY.low(SY.OSLV[h.lv]) }), s.n]; }
     if (h.k === 'abroad') return [['Lao động ngoài nước', 'Worker abroad'], SY.ABROAD[h.c].t];

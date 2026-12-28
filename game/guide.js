@@ -33,6 +33,12 @@
     tgd: [38, 62, ['Từ ghế giám đốc đi tiếp lên cao nhất', 'From director, go on to the very top'], S => corp(S) && S.job.lv >= 5],
     dungdau: [38, 62, ['Lên lãnh đạo ở trường học, bệnh viện hoặc viện công', 'Lead a public school, hospital or institute'], S => SY.isUnit(S)],
     tiensi: [24, 60, ['Làm nghiên cứu sinh sau khi có bằng thạc sĩ', "Do doctoral study after a master's"], S => SY.hasDeg(S, 'ths') || !!(S.edu.pg && S.edu.pg.lv === 'ts')],
+    noitru: [23, 31, ['Học ngành Y khoa, rồi thi nội trú một lần ngay khi ra trường', 'Study medicine, then sit the residency exam once, right after graduating'], S => !!SY.medDeg(S) || SY.inResidency(S)],
+    ck2: [30, 60, ['Làm bác sĩ có chuyên khoa vài năm rồi học chuyên khoa II', 'Work as a specialist for some years, then take the second degree'], S => !!SY.docLv(S)],
+    doitac: [18, 78, ['Mở kinh doanh, rồi vào mục Hợp đồng của cơ sở', 'Start a business, then open its Contracts section'], S => SY.allBiz(S).length > 0],
+    dinhcu: [22, 55, ['Du học, xin việc ở lại, rồi xin visa lao động hoặc thường trú', 'Study abroad, find a job there, then get a work visa or residence'], S => !!S.abroad && !!S.abroad.st],
+    dukhach: [18, 85, ['Mỗi năm đi một nơi mới trong mục Đi du lịch', 'Visit somewhere new each year under Travel'], () => true],
+    namchau: [18, 82, ['Đi đủ châu Á, Âu, Mỹ, Đại Dương và Phi', 'Travel to Asia, Europe, the Americas, Oceania and Africa'], () => true],
     truonglab: [30, 68, ['Làm giảng viên có bằng tiến sĩ, công bố nhiều bài', 'Lecture with a doctorate and publish often'], lec],
     pgs: [32, 68, ['Giảng viên tiến sĩ, đủ bài báo và số năm dạy', 'A lecturer with a doctorate, enough papers and years'], lec],
     gs: [38, 70, ['Sau khi là phó giáo sư', 'After associate professor'], S => has(S, 'pgs')],
@@ -72,6 +78,9 @@
     if (idle) add('viec', 97, ['Xem bảng tuyển dụng', 'See the job board'], ['Bạn đang không có việc làm', 'You have no job right now'], 'open', 'jobs|emp');
     if (S.job && !S.ret && (SY.isCorp(S) || SY.isUnit(S))) { const n = SY.rungNext(S), miss = n ? n.c.filter(c => !c.ok).length : 9; if (n && miss <= 1) add('thang', miss ? 58 : 78, X('Tiến lên {t}', 'Move up to {t}', { t: SY.low(n.t) }), miss ? ['Còn thiếu một điều kiện', 'One condition to go'] : ['Đã đủ điều kiện, xem cách tăng khả năng', 'You meet the conditions; see how to raise your odds'], 'open', 'ladder'); }
     const fresh = acts.filter(a => a.fresh && !a.off && !LAWLESS.includes(a.cat) && !NOTIP.includes(a.id)); if (fresh.length) add('moi', 85, X('{n} hoạt động mới mở ở tuổi {a}', '{n} new activities at age {a}', { n: String(fresh.length), a: String(S.age) }), [fresh.slice(0, 3).map(a => a.l[0]).join(', '), fresh.slice(0, 3).map(a => a.l[1]).join(', ')], 'open', 'act|top');
+    if (SY.medDeg(S) && !S.ret && !SY.ckWhy(S, 'ck1').length) add('ck', 80, ['Học chuyên khoa I', 'Train as a specialist'], ['Lương viện tư, phụ cấp và phòng khám đều cần chuyên khoa', 'Private pay, allowances and a clinic all depend on a specialty'], 'open', 'doc');
+    { const L = SY.allBiz(S), i = L.findIndex(b => (b.of || []).length && !b.off); if (i >= 0) add('hopdong', 77, X('Có công ty muốn hợp tác với {n}', 'A firm wants to work with {n}', { n: SY.bizName(L[i]) }), ['Lời mời chỉ còn trong năm nay', 'The offer is open this year only'], 'bzgo', i + ',5'); }
+    if (S.abroad && S.abroad.st === 2) add('osw', 57, ['Sắp xếp cuộc sống ở nước ngoài', 'Plan your life abroad'], ['Xin tăng lương, nhảy việc, thường trú, đón gia đình', 'Ask for a raise, change jobs, apply for residence, bring family'], 'open', 'osw');
     if (S.edu.grade >= 10 && !S.fl.ielts && can('ngoaingu')) add('anh', 56, ['Học tiếng Anh, thi IELTS', 'Study English and sit the IELTS'], ['Có thể được cộng điểm khi xét đại học', 'It may add points to university applications'], 'open', 'act|edu');
     if (S.edu.grade === 12) add('hb', 70, ['Tính đường sau lớp 12', 'Plan for after grade 12'], ['Xem du học và học bổng trước khi đăng ký nguyện vọng', 'Look at studying abroad and scholarships before you list universities'], 'open', 'os');
     if (uni(S) && can('thuctap')) add('tt', 72, ['Đi thực tập', 'Do an internship'], ['Ra trường xin việc dễ hơn', 'It makes the first job easier to get'], 'do', 'thuctap');

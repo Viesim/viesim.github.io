@@ -1987,15 +1987,30 @@
    ],
    "min_education": "medical",
    "monthly_gross_vnd": {
-    "fresher": null,
-    "junior": null,
-    "middle": null,
-    "senior": null,
-    "manager": null
+    "fresher": [
+     12000000,
+     20000000
+    ],
+    "junior": [
+     20000000,
+     35000000
+    ],
+    "middle": [
+     30000000,
+     60000000
+    ],
+    "senior": [
+     50000000,
+     100000000
+    ],
+    "manager": [
+     60000000,
+     120000000
+    ]
    },
-   "source_url": "https://jobsgo.vn/tra-cuu-luong.html",
+   "source_url": "https://www.careerlink.vn/cam-nang-luong/muc-luong-nganh-y",
    "source_year": 2026,
-   "note": "JobsGO 'Bác Sĩ', all levels. Dermatology 20-70, aesthetic medicine 25-100 million. JobOKO 2025 top pay in 'Y tế - Dược': 18 (1-3 years), 25 (>3), 50 (team lead), 70 (manager).",
+   "note": "CareerLink 2026, private hospitals: 0-2 years 12-20, 3-5 years 20-35, specialist (CKI) 30-60, CKII or doctorate 50-100+, high-end private hospitals 60-120+ million. The mapping of its bands to the five game levels is a design choice. JobsGO 'Bác sĩ' (2026, 265 samples): average 37.2; under 1 year 25; over 3 years 40. Earlier note: JobsGO 'Bác Sĩ', all levels. Dermatology 20-70, aesthetic medicine 25-100 million. JobOKO 2025 top pay in 'Y tế - Dược': 18 (1-3 years), 25 (>3), 50 (team lead), 70 (manager).",
    "all_levels_vnd": [
     20000000,
     60000000
@@ -2003,12 +2018,19 @@
    "basis": "job",
    "gross_stated": false,
    "band_sources": {
-    "fresher": null,
-    "junior": null,
-    "middle": null,
-    "senior": null,
-    "manager": null
-   }
+    "fresher": "careerlink26",
+    "junior": "careerlink26",
+    "middle": "careerlink26",
+    "senior": "careerlink26",
+    "manager": "careerlink26"
+   },
+   "no_ad_discount": [
+    "fresher",
+    "junior",
+    "middle",
+    "senior",
+    "manager"
+   ]
   },
   {
    "id": "dentist",

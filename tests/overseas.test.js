@@ -27,7 +27,7 @@ test('study, graduate, come home with a degree that counts', () => {
 });
 test('government scholarships: work first, return home, repay if you break the state one', () => {
   const S = grad(0.7); assert.ok(SY.osGovWhy(S, 'aas', 'ths').length); S.hist = [{ k: 'private', o: 0, e: null, a: 20, z: 23 }]; assert.equal(SY.osGovWhy(S, 'aas', 'ths').length, 0); S.age = 41; assert.ok(SY.osGovWhy(S, 'gks', 'ths').length);
-  const A = grad(0.7); A.fl.os = [{ sc: MEL, lv: 'ths', f: 'business', sch: 1, gov: 'nn', a: 23 }]; SY.osGo(A, A.fl.os[0]); A.abroad.y = 1; SY.enqueue(A, 'os_xong'); const v = SY.view(A); assert.ok(!v.choices.some(c => /three years/.test(c.label[1]))); A.q = []; SY.osHome(A, 'drop'); const l = A.loans.find(l => l.k === 'duhoc'); assert.ok(l && l.bal > 1e9); assert.ok(SY.LOAN.duhoc);
+  const A = grad(0.7); A.fl.os = [{ sc: MEL, lv: 'ths', f: 'business', sch: 1, gov: 'nn', a: 23 }]; SY.osGo(A, A.fl.os[0]); A.abroad.y = 1; SY.enqueue(A, 'os_xong'); const v = SY.view(A); assert.ok(!v.choices.some(c => /find a job|Look for a job/i.test(c.label[1]))); A.q = []; SY.osHome(A, 'drop'); const l = A.loans.find(l => l.k === 'duhoc'); assert.ok(l && l.bal > 1e9); assert.ok(SY.LOAN.duhoc);
 });
 test('working too many hours can end the visa', () => {
   let out = 0; for (let i = 1; i <= 40; i++) { const S = passed(pupil(i)); S.fl.os = [{ sc: MEL, lv: 'dh', f: 'it', sch: 0, a: 18 }]; SY.osGo(S, S.fl.os[0]); S.abroad.pt = 2; SY.enqueue(S, 'os_kiemtra'); SY.choose(S, i % 2); if (!S.abroad) out++; } assert.ok(out >= 28, String(out));
