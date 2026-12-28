@@ -23,6 +23,11 @@ test('the forecast matches what happens, give or take the luck of the year', () 
 test('software and AI companies pay no tax for four profitable years, then 5%, then 10%', () => {
   const b = { sw: 1 }, t = n => { b.ty = n; return SY.citOf(b, 6e10, 1e9); }; eq(t(0), 0); eq(t(3), 0); eq(t(4), 5e7); eq(t(12), 5e7); eq(t(13), 1e8); eq(t(15), SY.citTax(6e10, 1e9)); eq(SY.citOf({}, 6e10, 1e9), SY.citTax(6e10, 1e9)); eq(SY.citOf(b, 6e10, -1), 0);
 });
+test('the books say why a software or AI company pays little tax', () => {
+  const n = (ty, tax) => (SY.citNote({ ty, tax, profit: 1e9 }) || ['', ''])[0]; eq(n(1, 0), 'Miễn thuế phần mềm, năm 1/4'); eq(n(2, 0), 'Miễn thuế phần mềm, năm 2/4'); eq(n(5, 5e7), 'Giảm một nửa thuế phần mềm, năm 1/9'); eq(n(13, 5e7), 'Giảm một nửa thuế phần mềm, năm 9/9'); eq(n(15, 1e8), 'Thuế phần mềm 10%, năm 15/15'); eq(n(16, 1e8), ''); eq(n(7, 0), '');
+  const [S, b] = mk('cty', 'ai', { fund: 1e11 }); let seen = 0; for (let i = 0; i < 12 && S.biz; i++) { const was = b.ty || 0; year(S); if (!S.biz) break; if (b.last.profit > 0) { eq(b.last.ty, was + 1); assert.ok(SY.citNote(b.last)); if (was < 4) eq(b.last.tax, 0); seen++; } else { eq(b.last.ty, undefined); eq(SY.citNote(b.last, b), null); } } assert.ok(seen > 2);
+  eq(SY.citNote({ profit: 1e9, tax: 0 }, { sw: 1, ty: 3 })[0], 'Miễn thuế phần mềm, năm 3/4'); const [T, c] = mk('cty', 'thucpham'); year(T); eq(SY.citNote(c.last, c), null);
+});
 test('an AI company chooses its road; training a large model needs 100bn', () => {
   const [S, b] = mk('cty', 'ai'); eq(b.dir, 0); assert.ok(SY.dirOff(S, b, 2)); eq(SY.setDir(S, b, 2), null); b.eq = 6e9; assert.ok(SY.setDir(S, b, 1)); eq(b.dir, 1); assert.ok(SY.dirOff(S, b, 0), 'once a year'); S.yr = {}; b.eq = 2e11; assert.ok(SY.setDir(S, b, 2)); assert.ok(SY.marOf(S, b) < 0); b.q = 80; b.tech = 5; assert.ok(SY.marOf(S, b) > 0.3); const [T, c] = mk('cty', 'game'); eq(SY.setDir(T, c, 1), null);
 });

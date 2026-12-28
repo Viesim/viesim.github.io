@@ -79,4 +79,9 @@
   /* ---------- software company tax ---------- */
   /* doanh nghiệp sản xuất phần mềm lập mới: 10% trong 15 năm, miễn 4 năm, giảm một nửa 9 năm tiếp theo (Luật 67/2025/QH15). Ở đây đếm từ năm đầu có lãi; công ty AI, thiết kế chip được coi là đủ điều kiện (cách rút gọn của trò chơi) */
   SY.citOf = function (b, rev, profit) { if (!b.sw || profit <= 0) return SY.citTax(rev, profit); const n = b.ty || 0; return n < 4 ? 0 : Math.min(SY.citTax(rev, profit), Math.round(profit * (n < 13 ? 0.05 : n < 15 ? 0.1 : 1))); };
+  /* vì sao năm đó thuế thấp: l là sổ một năm, l.ty là năm có lãi thứ mấy. Bản lưu cũ chưa ghi thì lấy từ cơ sở b */
+  SY.citNote = function (l, b) {
+    const n = l.ty || (b && b.sw && l.profit > 0 ? b.ty : 0) || 0; if (!n || n > 15 || (n > 4 && !l.tax)) return null;
+    return n < 5 ? X('Miễn thuế phần mềm, năm {n}/4', 'Software tax exemption, year {n}/4', { n }) : n < 14 ? X('Giảm một nửa thuế phần mềm, năm {n}/9', 'Half software tax, year {n}/9', { n: n - 4 }) : X('Thuế phần mềm 10%, năm {n}/15', 'Software tax rate of 10%, year {n}/15', { n });
+  };
 })(globalThis.SY = globalThis.SY || {});
