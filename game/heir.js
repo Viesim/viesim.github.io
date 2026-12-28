@@ -122,7 +122,7 @@
     return L.length ? pick(N, L.sort((a, b) => Math.abs(mj(a).c30 - want) - Math.abs(mj(b).c30 - want)).slice(0, 12)) : null;
   }
   const gpaOf = N => Math.round(clamp(2.75 + (N.st.iq - 62) / 30 * 0.6 + rn(N) * 0.2, 2.05, 3.95) * 100) / 100;
-  const occOf = r => { if (r.o !== undefined) return r.o; const i = r.job ? SY.D.occ.findIndex(o => o.vi.toLowerCase() === r.job[0]) : -1; return i < 0 ? null : i; };
+  const occOf = r => { if (r.o !== undefined) return r.o; const i = r.job ? SY.D.occ.findIndex(o => o.vi.toLowerCase() === r.job[0].toLowerCase()) : -1; return i < 0 ? null : i; };
   function school(N) {
     const e = N.edu, a = N.age, mark = () => Math.round(clamp(6.35 + (N.st.iq - 50) / 15 * 1.05 + rn(N) * 0.35, 4.3, 9.9) * 10) / 10;
     if (a < 6) return;

@@ -52,7 +52,7 @@
     return k === 'other' ? X('Bạn thực tập ba tháng, trợ cấp {v} một tháng (ước tính): photocopy giỏi, họp nhiều, học được cách viết email.', 'Three months of interning on {v} a month (estimate): expert photocopying, many meetings, and how to write an email.', { v: SY.M(v) })
       : k === 'ai' ? X('Bạn thực tập ba tháng ở nhóm AI, trợ cấp {v} một tháng (ước tính). Hai tháng rưỡi là dọn dữ liệu.', 'Three months interning on an AI team at {v} a month (estimate). Two and a half of them are spent cleaning data.', { v: SY.M(v) })
       : X('Bạn thực tập ba tháng ở một công ty phần mềm, trợ cấp {v} một tháng. Dòng code đầu tiên của bạn được duyệt sau mười một lần sửa.', 'Three months interning at a software company on {v} a month. Your first line of code is approved after eleven rounds of changes.', { v: SY.M(v) }); } });
-  add({ id: 'thilai', cat: 'edu', a: [19, 50], if: S => !S.edu.uni && !S.edu.voc && !S.fl.retake && !S.mil && !S.abroad && !SY.hasDeg(S, 'dh') && !!S.edu.exam, l: ['Đăng ký thi đại học lại', 'Retake the university exam'], s: ['Thi vào năm sau', 'You sit it next year'], f: S => { S.fl.retake = 1; return ['Bạn đăng ký thi lại, ngồi cùng phòng với các em kém mình vài tuổi.', 'You register to retake the exam in a room of younger candidates.']; } });
+  add({ id: 'thilai', cat: 'edu', a: [19, 50], if: S => !S.edu.uni && !S.edu.voc && !S.fl.retake && !S.mil && !S.abroad && !SY.hasDeg(S, 'dh') && !!S.edu.exam, l: ['Đăng ký thi đại học lại', 'Retake the university exam'], s: S => S.job ? ['Thi vào năm sau. Nếu đỗ và nhập học, bạn phải nghỉ việc đang làm', 'You sit it next year. If you get in and enrol, you must leave your job'] : ['Thi vào năm sau', 'You sit it next year'], f: S => { S.fl.retake = 1; return ['Bạn đăng ký thi lại, ngồi cùng phòng với các em kém mình vài tuổi.', 'You register to retake the exam in a room of younger candidates.']; } });
   add({ id: 'caodang', cat: 'edu', a: [18, 55], if: S => !S.edu.uni && !S.edu.voc && !S.mil && !S.abroad && !(S.job && ['civil', 'unit', 'army', 'police'].includes(S.job.k)) && !!(S.edu.exam || S.edu.deg.length), l: ['Học cao đẳng', 'Go to college'], s: ['2 đến 3 năm, phải nghỉ việc', '2 to 3 years; you must leave your job'], f: S => { SY.enqueue(S, 'm_truongnghe'); return null; } });
   add({ id: 'thacsi', cat: 'edu', a: [22, 60], if: S => SY.hasDeg(S, 'dh') && !SY.hasDeg(S, 'ths') && !S.edu.pg && !S.edu.uni && !S.abroad, l: ['Học thạc sĩ', "Study for a master's"], cost: 0, s: ['2 năm. Vừa làm vừa học, học bổng STEM hoặc VinUni', '2 years. Alongside work, on the STEM scholarship, or at VinUni'], f: S => { SY.enqueue(S, 'm_sauhoc', { lv: 'ths' }); return null; } });
   add({ id: 'tiensi', cat: 'edu', a: [24, 60], if: S => (SY.hasDeg(S, 'ths') || S.edu.deg.some(d => d.lv === 'dh' && d.gpa >= 3.2)) && !SY.hasDeg(S, 'ts') && !S.edu.pg && !S.edu.uni && !S.abroad, l: ['Làm nghiên cứu sinh tiến sĩ', 'Start a doctorate'], s: ['3 đến 4 năm. Vừa làm vừa học, học bổng STEM hoặc VinUni', '3 to 4 years. Alongside work, on the STEM scholarship, or at VinUni'], f: S => { SY.enqueue(S, 'm_sauhoc', { lv: 'ts' }); return null; } });
@@ -102,7 +102,7 @@
     return A.filter(a => S.age >= a.a[0] && S.age <= a.a[1] && (!a.if || a.if(S, g))).map(a => {
       const c = val(a.cost, S, g) || 0, poor = c && !(a.fam && kid(S)) && S.cash + S.inv.dep < c, done = !!S.yr['a_' + a.id];
       const off = done ? ['Đã làm năm nay', 'Done this year'] : a.off && a.off(S, g) ? a.off(S, g) : S.jail ? ['Không làm được lúc này', 'Not possible right now'] : S.mil || S.abroad ? (a.cat === 'pap' || (a.cat === 'edu' && !(S.abroad && S.abroad.st)) ? ['Không làm được lúc này', 'Not possible right now'] : null) : null;
-      return { id: a.id, cat: a.cat, l: val(a.l, S, g), s: val(a.s, S, g), cost: c, free: !!a.free, pan: a.pan, opts: val(a.opts, S, g) || null, off: off || (poor ? ['Không đủ tiền', 'Not enough money'] : !a.free && SY.actsLeft(S) <= 0 ? ['Hết lượt trong năm', 'No free time left this year'] : null) };
+      return { id: a.id, cat: a.cat, fresh: a.a[0] === S.age, l: val(a.l, S, g), s: val(a.s, S, g), cost: c, free: !!a.free, pan: a.pan, opts: val(a.opts, S, g) || null, off: off || (poor ? ['Không đủ tiền', 'Not enough money'] : !a.free && SY.actsLeft(S) <= 0 ? ['Hết lượt trong năm', 'No free time left this year'] : null) };
     });
   };
   SY.doAct = function (S, id, opt) {
@@ -110,7 +110,7 @@
     if (!a || !v || v.off || S.q.length) return null;
     const g = SY.G(S), o = v.opts && v.opts.find(x => x.v === opt);
     if (o && o.c && !g.can(o.c)) return null;
-    S.yr['a_' + id] = 1; if (!a.free) S.yr.n = (S.yr.n || 0) + 1;
+    S.yr['a_' + id] = 1; S.hab = S.hab || {}; S.hab[id] = (S.hab[id] || 0) + 1; if (!a.free) S.yr.n = (S.yr.n || 0) + 1;
     S.d = {};
     if (v.cost && !(a.fam && kid(S))) g.pay(v.cost);
     const t = a.f(S, g, opt), d = S.d; S.d = null;

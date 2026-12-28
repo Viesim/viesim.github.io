@@ -17,7 +17,7 @@
     const occ = SY.D.occ.filter(o => !o.gig && !(kid && (o.ed === 'medical' || o.id === 'pilot')) && (lvl >= 2 ? ['university', 'college', 'medical'].includes(o.ed) : ['none', 'thpt', 'vocational', 'college'].includes(o.ed)));
     const o = pick(S, occ.length ? occ : SY.D.occ), lv = Math.min(3, SY.lvOf(Math.max(0, age - (lvl >= 2 ? 22 : 19))));
     const r = o.pay[SY.LVS[lv]] || o.pay.junior || o.pay.fresher || [8e6, 12e6], P = SY.prov(S);
-    return { o: SY.D.occ.indexOf(o), t: [o.vi.toLowerCase(), o.en.toLowerCase()], g: Math.round((r[0] + (r[1] - r[0]) * rnd(S)) * (P.big ? 1 : 0.85) / 1e5) * 1e5 };
+    return { o: SY.D.occ.indexOf(o), t: SY.low([o.vi, o.en]), g: Math.round((r[0] + (r[1] - r[0]) * rnd(S)) * (P.big ? 1 : 0.85) / 1e5) * 1e5 };
   };
   SY.netYear = (S, gross, bonus) => { const s = law.payslip({ si: gross, zone: SY.prov(S).zone, deps: 0 }); return Math.round(s.net * (12 + (bonus === undefined ? 1 : bonus))); };
 

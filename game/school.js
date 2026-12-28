@@ -159,6 +159,8 @@
   function enrol(S, ui, mi, sch, live) {
     const D = SY.D, u = D.uni[ui], m = u.maj[mi], g = SY.G(S);
     const free = SY.cadet(u, m), teach = m.f === 'education' && u.ty === 'public';
+    /* đại học trong trò chơi là hệ chính quy, học ban ngày: đang đi làm thì phải nghỉ, như lúc sinh viên không được nhận việc toàn thời gian */
+    if (S.job) { const n = SY.jobTitle(S.job); SY.leaveJob(S, 'study'); log(S, X('Bạn nghỉ công việc {n} để đi học chính quy.', 'You leave your job ({n}) to study full time.', { n: SY.low(n) }), 'work'); }
     S.edu.uni = { u: ui, m: mi, y: 0, len: Math.ceil(m.y || 4), gs: [], sch: sch || 0, free: free || teach, stip: teach ? 3.63e6 * 10 : 0, pt: 0 };
     if (live) S.edu.uni.live = 1;
     const why = SY.stemWhy(S, u, m);

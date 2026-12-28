@@ -102,7 +102,7 @@
     const r = c.f ? c.f(S, g, v.p) : null;
     const d = S.d; S.d = null;
     if (r && !v.quiet) log(S, r, v.cat || 'life');
-    return { text: r, delta: d, title: v.title };
+    return { text: r ? SY.cap(r) : r, delta: d, title: v.title };
   }
   function enqueue(S, id, p) {
     const ev = SY.EV[id];

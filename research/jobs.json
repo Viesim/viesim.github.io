@@ -196,7 +196,7 @@
   {
    "id": "it_support",
    "name_vi": "Nhân viên hỗ trợ IT (Helpdesk)",
-   "name_en": "IT support",
+   "name_en": "IT support technician",
    "fields": [
     "it"
    ],
@@ -975,7 +975,7 @@
   {
    "id": "warehouse_staff",
    "name_vi": "Nhân viên kho",
-   "name_en": "Warehouse staff",
+   "name_en": "Warehouse worker",
    "fields": [],
    "min_education": "thpt",
    "monthly_gross_vnd": {
@@ -1336,7 +1336,7 @@
   {
    "id": "marketing",
    "name_vi": "Nhân viên marketing",
-   "name_en": "Marketing",
+   "name_en": "Marketing officer",
    "fields": [
     "business",
     "media"
@@ -1384,7 +1384,7 @@
   {
    "id": "sales",
    "name_vi": "Nhân viên kinh doanh",
-   "name_en": "Sales",
+   "name_en": "Sales representative",
    "fields": [],
    "min_education": "thpt",
    "monthly_gross_vnd": {
@@ -1429,7 +1429,7 @@
   {
    "id": "ecommerce",
    "name_vi": "Nhân viên thương mại điện tử",
-   "name_en": "E-commerce",
+   "name_en": "E-commerce specialist",
    "fields": [
     "business",
     "it"
@@ -1465,7 +1465,7 @@
   {
    "id": "hr",
    "name_vi": "Chuyên viên nhân sự",
-   "name_en": "Human resources",
+   "name_en": "HR officer",
    "fields": [
     "business",
     "law",
@@ -1514,7 +1514,7 @@
   {
    "id": "logistics",
    "name_vi": "Nhân viên xuất nhập khẩu / logistics",
-   "name_en": "Logistics / import-export",
+   "name_en": "Logistics / import-export officer",
    "fields": [
     "logistics",
     "business"
@@ -1609,7 +1609,7 @@
   {
    "id": "customer_service",
    "name_vi": "Nhân viên chăm sóc khách hàng",
-   "name_en": "Customer service",
+   "name_en": "Customer service agent",
    "fields": [],
    "min_education": "thpt",
    "monthly_gross_vnd": {
@@ -1639,7 +1639,7 @@
   {
    "id": "retail_staff",
    "name_vi": "Nhân viên bán lẻ, cửa hàng",
-   "name_en": "Retail staff",
+   "name_en": "Shop assistant",
    "fields": [],
    "min_education": "thpt",
    "monthly_gross_vnd": {

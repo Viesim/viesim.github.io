@@ -29,12 +29,16 @@
   }
 
   /* ---------- text: every string is a pair [Vietnamese, English] ---------- */
+  /* những chỗ câu mẫu không biết trước được giá trị: "a" hay "an", số ít hay số nhiều, và dấu chấm trùng với chữ viết tắt như "TS." */
+  const ONE = { years: 'year', months: 'month', points: 'point', children: 'child', people: 'person', branches: 'branch', days: 'day', homes: 'home', lives: 'life' };
+  const an = v => /^[A-Z]{2}/.test(v) ? /^[AEFHILMNORSX]/.test(v) : /^(?!one\b|once\b|eu|uni|use)[aeiou]|^(?:8|11(?!\d)|18(?!\d))/i.test(v);
   function X(vi, en, p) {
-    const f = (s, k) => String(s).replace(/\{(\w+)\}/g, (m, n) => {
-      if (!p || p[n] === undefined || p[n] === null) return m;
-      const v = p[n];
-      return Array.isArray(v) ? v[k] : String(v);
-    });
+    const g = (n, k) => { const v = p && p[n]; return v === undefined || v === null ? null : String(Array.isArray(v) ? v[k] : v); };
+    const f = (s, k) => {
+      s = String(s); if (!p || !s.includes('{')) return s;
+      if (k) s = s.replace(/\b([Aa]) (?=\{(\w+)\})/g, (m, a, n) => an(g(n, 1) || '') ? a + 'n ' : m).replace(/(\{(\w+)\} )(years|months|points|children|people|branches|days|homes|lives)\b/g, (m, a, n, w) => g(n, 1) === '1' ? a + ONE[w] : m);
+      return s.replace(/\{(\w+)\}(\.(?!\.))?/g, (m, n, d) => { const v = g(n, k); return v === null ? m : d && !v.endsWith('.') ? v + d : v; });
+    };
     return [f(vi, 0), f(en, 1)];
   }
   const trim = s => s.replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '');
@@ -150,12 +154,13 @@
   }
 
   /* ---------- log ---------- */
+  const cap = t => Array.isArray(t) ? t.map(x => typeof x === 'string' ? x.charAt(0).toUpperCase() + x.slice(1) : x) : t;   // câu bắt đầu bằng tên quán, tên nghề
   function log(S, t, k, s) {
     const cur = S.log[S.log.length - 1];
-    const it = { t, k: k || 'life' };
+    const it = { t: cap(t), k: k || 'life' };
     if (s) it.s = s;
     cur.i.push(it);
   }
 
-  Object.assign(SY, { clamp, rnd, ri, rn, chance, pick, wpick, X, M, full, num, group, surname, given, fullname, short, person, create, log, PJOB });
+  Object.assign(SY, { cap, clamp, rnd, ri, rn, chance, pick, wpick, X, M, full, num, group, surname, given, fullname, short, person, create, log, PJOB });
 })(globalThis.SY = globalThis.SY || {});

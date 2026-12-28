@@ -148,7 +148,7 @@
     S.hist.push({ k: S.job.k, o: b.o, e: b.e, a: S.age, z: null });
     const p = SY.payOf(S), s = law.payslip(p.p);
     S.st.joy = clamp(S.st.joy + 6);
-    log(S, X('Bạn vào làm {o} ở {e}, lương {g} một tháng trước thuế.', 'You start as a {o} at {e} on {g} a month before tax.', { o: [o.vi.toLowerCase(), o.en.toLowerCase()], e: SY.empName(b), g: M(b.gross) }), 'work', { k: 'pay', s, o: b.o, e: b.e });
+    log(S, X('Bạn vào làm {o} ở {e}, lương {g} một tháng trước thuế.', 'You start as a {o} at {e} on {g} a month before tax.', { o: SY.low([o.vi, o.en]), e: SY.empName(b), g: M(b.gross) }), 'work', { k: 'pay', s, o: b.o, e: b.e });
   };
 
   /* ---------- pay ---------- */

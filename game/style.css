@@ -136,3 +136,10 @@ a { color: var(--ink); }
 .rungs li:not(:last-child)::before { content: ''; position: absolute; left: 14px; top: 36px; bottom: -8px; width: 2px; background: var(--edge); }
 .rungs i { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--edge); display: grid; place-items: center; font: 700 13px/1 var(--body); font-style: normal; } .rungs i svg { width: 16px; height: 16px; }
 .rungs .on, .rungs .now { color: var(--text); } .rungs .on i { color: var(--ok); border-color: var(--ok); } .rungs .now i { background: var(--ink); border-color: var(--ink); color: var(--card); }
+
+/* ---- suggestions, activity groups ---- */
+.tips { margin: 18px 0 8px 32px; } .tips .h3 { margin: 0 0 2px; } .tips .opt { min-height: 48px; padding: 9px 12px; margin-top: 7px; } .tips .opt > svg { flex: none; color: var(--mut); }
+.how { list-style: decimal; padding-left: 20px; } .how li { margin-top: 6px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; } .tabs button { min-height: 44px; padding: 0 13px; border: 1.5px solid var(--edge); border-radius: 22px; font-size: 14px; font-weight: 600; color: var(--mut); background: var(--card); } .tabs [aria-pressed="true"] { background: var(--inkbg); border-color: var(--inkbg); color: var(--oninkbg); }
+.tab { position: relative; } .cnt { position: absolute; top: 5px; left: calc(50% + 8px); min-width: 19px; height: 19px; padding: 0 5px; border-radius: 10px; background: var(--inkbg); color: var(--oninkbg); font: 700 12px/19px var(--body); text-align: center; }
+.btns.col { flex-direction: column; } .chip.ok { color: var(--ok); } .opt[aria-pressed="true"] { border-color: var(--ink); background: var(--soft); }

@@ -2,7 +2,7 @@
 (function (SY) {
   'use strict';
   const UI = SY.ui, P = UI.panels, { t, L, m, pc, btn, sheet, head, box, kv, EST, barOf } = UI;
-  const pm = v => (v >= 0 ? '+' : '-') + (Math.round(Math.abs(v) * 10) / 10).toString().replace('.', UI.k ? '.' : ','), pts = v => pm(Math.round(v * 100)) + L(' điểm %', ' points'), x = v => (Math.round(v * 100) / 100).toString().replace('.', UI.k ? '.' : ',') + L(' lần', ' times');
+  const pm = v => (Math.round(Math.abs(v) * 10) ? v > 0 ? '+' : '-' : '') + (Math.round(Math.abs(v) * 10) / 10).toString().replace('.', UI.k ? '.' : ','), pts = v => pm(Math.round(v * 100)) + L(' điểm %', ' points'), x = v => (Math.round(v * 100) / 100).toString().replace('.', UI.k ? '.' : ',') + L(' lần', ' times');
   const card = (S, k, base, src, eff, note) => { const v = S.st[k] || 0, goal = SY.traitGoal(S, k);
     return box(`${t(UI.ST[k])}: ${t(SY.TRAITW[k](v))}`, `<p class="score num">${Math.round(v)}</p>${barOf(v, `var(--${k})`)}
       <p class="h3">${L('Từ đâu mà có', 'Where it comes from')} ${EST()}</p>${kv((base ? [base] : []).concat(src.map(([l, n], i) => [t(l), k === 'bea' && i === 0 ? String(n) : pm(n)]), [[L('Mỗi năm dịch dần về', 'Moves each year toward'), Math.round(goal), 'tot']]))}
