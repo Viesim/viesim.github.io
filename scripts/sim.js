@@ -59,7 +59,7 @@ function play(seed, mode, opt) {
     if (S.ret && !S.biz && S.age < 72 && R() < 0.06) { const l = ['hkd', 'cty'].flatMap(k => SY.bizList(S, k).filter(x => !x.why.length).map(x => [k, x.i])); if (l.length) { const o = l[pickI(l.length)]; SY.openBiz(S, o[0], o[1]); stat.retbiz = 1; } }
     S.assets.forEach((a, i) => { if (SY.isProp(a) && R() < 0.08) checkText((SY.setLet(S, i, !SY.isLet(S, a)) || {}).t, 'let'); });
     { const i = S.assets.findIndex(a => a.k === 'land'); if (i >= 0 && R() < 0.3) { const b = SY.buildList(S, i).filter(x => !x.off); if (b.length) checkText((SY.buildHouse(S, i, b[pickI(b.length)].id) || {}).t, 'build'); } }
-    if (mode === 'owner' && !S.biz && !S.ret && !S.jail && S.age >= 20 && S.age < 58) { const l = ['hkd', 'cty'].flatMap(k => SY.bizList(S, k).filter(x => !x.why.length).map(x => [k, x.i])); if (l.length && R() < 0.5) { const o = l[pickI(l.length)]; SY.openBiz(S, o[0], o[1]); } }
+    if (mode === 'owner' && !S.biz && !S.ret && !S.jail && S.age >= 20 && S.age < 58) { const l = ['hkd', 'cty'].flatMap(k => SY.bizList(S, k).filter(x => !x.why.length).map(x => [k, x.i])); if (l.length && R() < 0.5) { const o = l[pickI(l.length)], c = SY.bizList(S, o[0])[o[1]].cap; SY.openBiz(S, o[0], o[1], R() < 0.3 ? { cap: SY.openMax(S, c) * (0.3 + R() * 0.6) } : undefined); } }
     /* looking for work */
     if (!S.job && !S.biz && !S.ret && SY.canWork(S) && S.age >= 18 && S.age < 62) {
       if (mode === 'civil') { for (let i = 0; i < SY.civilBoard(S).length && !S.job; i++) { SY.startCivil(S, i); drain(); } }

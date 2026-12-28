@@ -61,6 +61,32 @@
   on.trade = v => { const [id, q] = v.split(','), S = UI.S, p = +q, h = SY.market(S).h[id]; UI.did(SY.trade(S, id, p > 0 ? SY.canBuy(S, id, p / 100) : -Math.ceil((h ? h[0] : 0) * -p / 100))); };
 
   /* ---------- businesses ---------- */
+  /* chọn vốn khi lập công ty: xem trước quy mô, một năm thuận lợi và một năm xấu */
+  const newRow = i => SY.bizList(UI.S, 'cty')[i];
+  const newView = function (S, i) {
+    const x = newRow(i), mx = SY.openMax(S, x.cap), v = (UI.nv || 0) * 1e6, c = S.cash + S.inv.dep, off = x.why.length || v < x.cap || v > mx, e = SY.openEst(i, x.cap, Math.max(x.cap, Math.min(v, mx)));
+    return (v < x.cap ? `<p class="sm bad">${L('Ngành này cần ít nhất ', 'This line of business needs at least ')}${m(x.cap)}.</p>` : v > mx ? `<p class="sm bad">${L('Bạn chỉ xoay được ', 'The most you can raise is ')}${m(mx)}.</p>`
+      : kv([[L('Quy mô so với mức thường lệ', 'Size against the usual start'), SY.num(Math.round(e.g * 10) / 10)[UI.k] + L(' lần', 'x')], [L('Để sẵn trong quỹ', 'Kept ready in the fund'), m(e.fund)], [L('Doanh thu một năm, khoảng', 'Revenue a year, about'), m(e.rev)], [L('Năm thuận lợi, lãi khoảng', 'Good year, profit about'), '+' + m(e.good)], [L('Năm xấu, lỗ khoảng', 'Bad year, loss about'), '−' + m(e.bad), 'tot']])
+        + `<p class="sm mut">${L('Ước tính của trò chơi, trước thuế. Năm đầu thường kém hơn.', 'Game estimates, before tax. The first year is usually weaker.')}</p>` + (v > c ? `<p class="sm warn">${v > x.cap ? L('Tiền mặt không đủ nên trò chơi bán bớt vàng, quỹ chỉ số, cổ phiếu của bạn.', 'Your cash is not enough, so some of your gold, index fund and shares are sold.') : L('Thiếu bao nhiêu thì bạn vay bấy nhiêu.', 'You borrow whatever is missing.')}</p>` : ''))
+      + '<div style="height:10px"></div>' + btn('newgo', i, L('Lập công ty với ', 'Set up with ') + m(v), 'w', off) + x.why.map(w => `<p class="sm bad">${t(w)}</p>`).join('');
+  };
+  P.newco = function (S, i) {
+    i = +i; const x = newRow(i), mx = SY.openMax(S, x.cap); if (UI.ni !== i || !UI.nv) { UI.ni = i; UI.nv = Math.round(x.cap / 1e6); }
+    const q = [x.cap, 1e10, 1e11, 1e12].filter((c, k) => !k || (c > x.cap && c <= mx)).map(c => [c, k => m(k)]).concat(mx > x.cap * 1.2 ? [[Math.floor(mx / 2e6) * 1e6, () => L('Một nửa', 'Half')], [mx, () => L('Tất cả', 'All')]] : []).filter(c => c[0] >= x.cap);
+    return sheet(head(t(x.t.t), 1) + `<div class="in">${x.t.note ? `<p class="sm mut" style="margin-bottom:12px">${t(x.t.note)}</p>` : ''}${box(L('Bạn bỏ bao nhiêu vốn?', 'How much capital will you put in?'), `${kv([[L('Mức thường lệ của ngành', 'Usual for this business'), m(x.cap)], [L('Bạn xoay được nhiều nhất', 'The most you can raise'), m(mx)]])}<label class="field"><span>${L('Số tiền (triệu đồng)', 'Amount (million đồng)')}</span><input type="text" inputmode="numeric" maxlength="11" autocomplete="off" data-i="ncv" value="${SY.grp(UI.nv)[UI.k]}"></label><div class="btns two">${q.map(c => btn('newq', c[0], c[1](c[0]), 'alt s')).join('')}</div><div id="ncp" style="margin-top:8px">${newView(S, i)}</div>`)}
+      ${limBox()}</div>`, 1);
+  };
+  /* những gì giới hạn một công ty, nói thẳng */
+  const limBox = () => box(L('Có giới hạn nào không?', 'Is there a limit?'), `<ul class="list">${[
+    L('Không có trần vốn. Với ngành thông thường, luật không đặt mức vốn điều lệ tối đa.', 'No cap on capital. For ordinary sectors the law sets no maximum charter capital.'),
+    L('Vốn càng nhiều, mỗi đồng làm ra càng ít. Quá 100 tỷ thì chậm lại, quá 1.000 tỷ thì chậm hẳn vì thị trường có hạn.', 'The more capital, the less each đồng earns. Growth slows past 100bn and slows a lot past 1,000bn, because the market is only so big.'),
+    L('Bỏ một lần hay góp dần đều ra cùng quy mô. Lập ra rồi vẫn góp thêm, vay, gọi vốn, lên sàn được.', 'All at once or bit by bit gives the same size. You can still add money, borrow, bring in investors or go public later.'),
+    L('Tối đa ba cơ sở, mỗi công ty 30 chi nhánh.', 'Three businesses at most, and 30 branches per company.')
+  ].map(x => `<li><p>${x}</p></li>`).join('')}</ul><p class="sm mut">${L('Trừ quy định về vốn điều lệ, các mức này là thông số trò chơi.', 'Apart from the rule on charter capital, these are game settings.')}</p>${btn('src', 'vốn điều lệ', L('Xem căn cứ', 'See the legal basis'), 'alt s')}`);
+  UI.input.ncv = (v, el) => { UI.nv = Math.min(1e9, +String(v).replace(/\D/g, '') || 0); const f = UI.nv ? SY.grp(UI.nv)[UI.k] : ''; if (el.value !== f) el.value = f; document.getElementById('ncp').innerHTML = newView(UI.S, UI.ni); };
+  on.newco = v => { UI.nv = 0; UI.open('newco', v); };
+  on.newq = v => { UI.nv = Math.round(+v / 1e6); UI.draw(); };
+  on.newgo = v => { const S = UI.S, x = newRow(+v), K = UI.nv * 1e6; if (x.why.length || K < x.cap || K > SY.openMax(S, x.cap)) return; SY.openBiz(S, 'cty', +v, { cap: K }); UI.nv = 0; UI.pan = { id: 'work' }; UI.did({ t: UI.lastLog() }); };
   UI.bizBox = function (S, b, i) {
     const l = b.last, co = SY.isCo(b), own = co ? kv([[L('Tiền công ty đang có', 'Company money'), m(SY.firmCash(b)), 'tot']]) : '';
     return box(t(SY.bizName(b)), `<p class="mut">${co ? L('Công ty', 'Company') : L('Hộ kinh doanh', 'Household business')}${b.own < 1 ? ' · ' + L('bạn giữ ', 'you hold ') + n1(b.own * 100) + '%' : ''}${b.ls ? ' · ' + L('mã ', 'listed as ') + b.ls.code : ''}${b === S.biz && !S.job ? '' : ' · ' + (b.sp !== undefined ? L('vợ hoặc chồng bạn điều hành', 'run by your spouse') : b.by !== undefined ? L('người nhà trông', 'run by a relative') : L('có quản lý trông', 'run by a manager'))}</p>` + own + (l ? kv([[L('Doanh thu năm qua', 'Revenue last year'), m(l.rev)], [l.profit < 0 ? L('Lỗ', 'Loss') : L('Lãi trước thuế', 'Profit before tax'), m(Math.abs(l.profit))], [L('Bạn nhận về', 'Paid to you'), m(l.mine === undefined ? l.net : l.mine), 'tot']]) : `<p>${L('Vừa mở, chưa có số liệu.', 'Just opened, no figures yet.')}</p>`) + `<div><p class="sm">${L('Sức khỏe của cơ sở', 'Business health')} <b>${Math.round(b.q)}</b></p>${barOf(b.q)}</div>` + (b.off ? btn('open', 'bz|' + i, L('Xem', 'View'), 's w') : `<div class="btns">${btn('bzgo', i + ',0', L('Điều hành', 'Manage'), 's')}${btn('bzgo', i + ',1', co ? L('Quỹ công ty', 'Company fund') : L('Góp vốn', 'Add capital'), 'alt s')}</div>`));

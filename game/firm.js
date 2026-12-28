@@ -4,10 +4,9 @@
   'use strict';
   const { clamp, rnd, chance, X, M, log, LAW } = SY, m6 = v => Math.round(v / 1e6) * 1e6, low = t => SY.low(t);
   SY.CAPMIN = 10e6;
-  /* thêm vốn thì quy mô tăng theo lũy thừa 0,55 với công ty (góp gấp đôi: lớn thêm khoảng 46%), 0,3 với hộ kinh doanh (khoảng 23%). Thông số trò chơi */
-  /* công ty càng lớn thì thêm vốn càng ít tác dụng: từ 3 lần quy mô ban đầu, số mũ giảm dần theo log */
-  SY.DIM = 1;
-  const POW = b => SY.isCo(b) ? 0.55 / (1 + SY.DIM * Math.max(0, Math.log(b.g / 3))) : 0.3, liq = b => SY.firmCash(b), base = b => Math.max(b.eq + (b.debt || 0) - liq(b), b.cap * b.g, 1e6), factor = (b, v) => Math.pow(Math.max(0.2, (base(b) + v) / base(b)), POW(b));
+  /* thêm vốn: công ty lớn lên theo SY.sizeOf, nên bỏ một lần hay góp dần đều ra cùng quy mô. Hộ kinh doanh theo lũy thừa 0,3 (góp gấp đôi: lớn thêm khoảng 23%). Thông số trò chơi */
+  const liq = b => SY.firmCash(b), base = b => Math.max(b.eq + (b.debt || 0) - liq(b), SY.isCo(b) ? SY.capOf(b, b.g) : b.cap * b.g, 1e6), factor = (b, v) => { const B = base(b), N = Math.max(B * 0.2, B + v); return SY.isCo(b) ? SY.sizeOf(b, N) / SY.sizeOf(b, B) : Math.pow(N / B, 0.3); };
+  SY.opBase = base; SY.resize = (b, v) => grow(b, v);
   const grow = (b, v) => { const f = factor(b, v); b.kf = (b.kf || 1) * f; b.g *= f; };
   const total = b => b.val / b.own, r3 = v => Math.round(v * 1000) / 1000, have = S => S.cash + S.inv.dep;
   /* ai trả tiền cho việc của công ty: 1 quỹ công ty, 0 tiền của chủ. Hộ kinh doanh luôn là tiền của chủ */
@@ -36,7 +35,7 @@
     if (k === 'pay' && b.debt && SY.payer(b)) return { max: Math.min(b.debt, Math.floor(b.fund)), off: b.fund < 1e6 ? ['Quỹ công ty đang trống', 'The company fund is empty'] : null };
     if (k === 'pay') return b.debt ? { max: Math.min(b.debt, Math.floor(have(S))), off: have(S) < 1e6 ? ['Không đủ tiền', 'Not enough money'] : null } : { max: 0, off: ['Công ty không nợ ngân hàng', 'The company has no bank debt'] };
     const mx = Math.min(b.eq - b.cap, co ? b.fund + 0.3 * Math.max(0, b.eq - liq(b)) : b.eq * 0.3, b.eq - (b.debt || 0) / 0.8);
-    return no(mx, b.ls ? ['Công ty niêm yết: hãy bán bớt cổ phiếu trên sàn', 'Listed company: sell shares on the exchange instead'] : S.yr['bz_out' + (b.h || 0)] ? ['Mỗi năm rút một lần', 'Once a year'] : b.y < (co ? 2 : 1) ? (co ? ['Công ty phải hoạt động liên tục từ 2 năm', 'The company must have operated for 2 years without a break'] : ['Hãy chạy một năm đã', 'Run it for a year first']) : mx < SY.CAPMIN ? ['Chỉ rút được phần vượt vốn ban đầu và vẫn phải đủ trả nợ', 'Only money above the starting capital can come out, and debts must stay covered'] : null);
+    return no(mx, b.ls ? ['Công ty niêm yết: hãy bán bớt cổ phiếu trên sàn', 'Listed company: sell shares on the exchange instead'] : S.yr['bz_out' + (b.h || 0)] ? ['Mỗi năm rút một lần', 'Once a year'] : b.y < (co ? 2 : 1) ? (co ? ['Công ty phải hoạt động liên tục từ 2 năm', 'The company must have operated for 2 years without a break'] : ['Hãy chạy một năm đã', 'Run it for a year first']) : mx < SY.CAPMIN ? X('Phải để lại ít nhất {v} vốn và đủ tiền trả nợ', 'At least {v} of capital must stay in, and debts must stay covered', { v: M(b.cap) }) : null);
   };
   SY.capMove = function (S, b, k, v) {
     const L = b && SY.capLim(S, b, k); if (!L || L.off || S.q.length || !(v > 0)) return null;
@@ -61,7 +60,7 @@
   /* ---------- projects ---------- */
   const EXP = ['phanmem', 'thucpham', 'noithat', 'cafe', 'online'], FRA = ['pho', 'cafe', 'trasua', 'nhahang', 'giatla', 'trungtam'];
   const size = b => b.cap * Math.max(1, b.g), cost = (b, k) => Math.max(5e6, m6(size(b) * k));
-  const COST = { tech: b => cost(b, 0.12), prod: b => cost(b, 0.08), train: b => cost(b, 0.04), ma: b => cost(b, 0.5), ex: b => cost(b, 0.25), cut: b => cost(b, 0.03), tm: () => 8e6, fr: () => 100e6, back: b => m6(total(b) * Math.min(0.1, 1 - b.own) * 1.15) };
+  const COST = { tech: b => cost(b, 0.12), prod: b => cost(b, 0.08), train: b => cost(b, 0.04), ma: b => cost(b, 0.5), ex: b => Math.max(cost(b, 0.25), m6(base(b) * 0.25)), cut: b => cost(b, 0.03), tm: () => 8e6, fr: () => 100e6, back: b => m6(total(b) * Math.min(0.1, 1 - b.own) * 1.15) };
   const PART = { inv10: 0.1, inv: 0.2, inv30: 0.3 };
   const raiseP = b => clamp((b.q - 35) / 55, 0.1, 0.85), prodP = b => clamp(b.q / 110, 0.2, 0.8), maP = b => clamp(b.q / 100, 0.4, 0.85);
   SY.CEOPAY = 600e6;
@@ -101,7 +100,7 @@
     prod(S, b, g) { const p = prodP(b); spend(b, g, 'prod'); if (chance(S, p)) { b.g *= 1.18; b.q = clamp(b.q + 2); g.fx({ joy: 4 }); return X('Món mới của {n} bán chạy tới mức nhân viên cũng không mua được.', 'The new line at the {n} sells so well that even the staff cannot get one.', { n: low(SY.bizName(b)) }); } b.q = clamp(b.q - 3); g.fx({ joy: -3 }); return X('Món mới của {n} ế. Bạn dùng dần trong nhà tới Tết.', 'The new line at the {n} flops. Your family is still using it up at Tết.', { n: low(SY.bizName(b)) }); },
     train(S, b, g) { spend(b, g, 'train'); b.q = clamp(b.q + (b.q > 75 ? 2 : 5)); return X('Nhân viên {n} học xong ba ngày, về làm nhanh hơn và biết cãi có dẫn chứng.', 'Staff at the {n} finish three days of training. They work faster and now argue with evidence.', { n: low(SY.bizName(b)) }); },
     tm(S, b, g) { spend(b, g, 'tm'); b.tm = 1; g.fx({ rep: 1 }); return X('{n} được cấp văn bằng bảo hộ nhãn hiệu. Bạn đóng khung treo cạnh ông Thần Tài.', '{n} receives its trademark certificate. You frame it and hang it by the wealth god altar.', { n: SY.bizName(b) }); },
-    fr(S, b, g) { spend(b, g, 'fr'); b.fr = (b.fr || 0) + 1; b.kf = (b.kf || 1) * 1.08; b.g *= 1.08; b.q = clamp(b.q - 1.5); return X('{n} ký thêm một điểm nhượng quyền, tổng cộng {k}.', '{n} signs another franchisee and now has {k}.', { n: SY.bizName(b), k: b.fr }); },
+    fr(S, b, g) { spend(b, g, 'fr'); b.fr = (b.fr || 0) + 1; const u = 1 + 0.08 * Math.min(1, 4 / b.g); b.kf = (b.kf || 1) * u; b.g *= u; b.q = clamp(b.q - 1.5); return X('{n} ký thêm một điểm nhượng quyền, tổng cộng {k}.', '{n} signs another franchisee and now has {k}.', { n: SY.bizName(b), k: b.fr }); },
     ex(S, b, g) { asset(b, g, 'ex'); b.ex = 1; b.kf = (b.kf || 1) * 1.25; b.g *= 1.2; g.fx({ joy: 5, rep: 3 }); return X('{n} giao đơn đầu tiên ra nước ngoài. Bạn theo dõi chuyến hàng kỹ hơn theo dõi con.', '{n} ships its first order abroad. You track the parcel more closely than your children.', { n: SY.bizName(b) }); },
     ma(S, b, g) { const ok = chance(S, maP(b)); asset(b, g, 'ma', 1); if (ok) { b.kf *= 1.06; b.g *= 1.06; g.fx({ rep: 3, joy: 3 }); return X('{n} mua lại đối thủ, khách hai bên về một nhà.', '{n} buys out a rival and both sets of customers stay.', { n: SY.bizName(b) }); } b.q = clamp(b.q - 8); g.fx({ joy: -4 }); return X('{n} mua lại đối thủ. Hai đội nhân viên ăn trưa ở hai góc phòng suốt cả năm.', '{n} buys out a rival. All year the two teams eat lunch in opposite corners.', { n: SY.bizName(b) }); },
     swap(S, b) { const o = S.biz; S.more = S.more.filter(x => x !== b); S.more.unshift(o); S.biz = b; return X('Bạn trực tiếp điều hành {n}. {o} giao cho quản lý.', 'You take charge of the {n}. The {p} goes to a manager.', { n: low(SY.bizName(b)), o: SY.bizName(o)[0], p: low(SY.bizName(o))[1] }); },
