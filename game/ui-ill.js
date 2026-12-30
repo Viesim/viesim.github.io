@@ -4,7 +4,7 @@
   const UI = SY.ui, P = UI.panels, on = UI.on, { t, L, m, pc, at, btn, sheet, head, box, kv, EST, barOf } = UI;
   const money = v => kv([[L('Chi phí một năm', 'Cost per year'), m(v.all)], v.hi && [L('Bảo hiểm y tế trả', 'Health insurance pays'), m(v.hi), 'sub'], v.pv && [L('Bảo hiểm tư nhân trả', 'Private cover pays'), m(v.pv), 'sub'], [L('Bạn trả', 'You pay'), m(v.me), 'tot']]);
   P.ill = function (S) {
-    const l = S.ill || [], known = l.filter(x => x.k), h = SY.hiOf(S), TX = SY.TX;
+    const l = S.ill || [], known = l.filter(x => x.k).sort((a, b) => (a.ok ? 1 : 0) - (b.ok ? 1 : 0) || (a.tx ? 1 : 0) - (b.tx ? 1 : 0) || b.st - a.st), h = SY.hiOf(S), TX = SY.TX;
     const one = x => {
       const v = SY.illCost(S, x), keys = ['cong', 'tu'].concat(['k', 'tim', 'than', 'gan'].includes(x.id) ? ['ngoai'] : [], x.id === 'dotquy' || x.id === 'tc' ? [] : ['nam']);
       const row = (k, th) => { const c = SY.illCost(S, Object.assign({}, x, { th }), k), cur = x.tx === k && !!x.th === !!th, poor = k === 'ngoai' && S.cash + S.inv.dep < c.me; return `<button type="button" class="opt row" ${at('illtx', x.id + ',' + k + ',' + (th ? 1 : 0))} aria-pressed="${cur}"${cur || poor ? ' disabled' : ''}><span>${th ? L('Thuốc và trị liệu tâm lý', 'Medicine and therapy') : t(TX[k].t)}${cur ? ` <span class="tag ok">${L('đang theo', 'current')}</span>` : ''}<small>${poor ? L('Không đủ tiền', 'Not enough money') : th ? L('Hiệu quả hơn, bảo hiểm gần như không trả phần trị liệu', 'Works better; insurance pays almost nothing for therapy') : t(TX[k].s)}</small></span><span class="r">${m(c.me)}</span></button>`; };

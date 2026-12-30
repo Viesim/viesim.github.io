@@ -23,3 +23,11 @@ test('switching in the middle of a question changes the words, not the question'
 test('public high schools have an English name', () => {
   assert.deepEqual(SY.hsName('Trường THPT Nguyễn Huệ'), ['Trường THPT Nguyễn Huệ', 'Nguyễn Huệ High School']); for (const h of SY.D.high) assert.ok(!/khu vực/.test(h.n), h.n);
 });
+test('names keep their capitals inside a sentence', () => {
+  const low = (a, b) => SY.low([a, b]).join('|');
+  assert.equal(low('Tiếng Anh', 'English'), 'tiếng Anh|English');
+  assert.equal(low('Honda Vision mới', 'New Honda Vision'), 'Honda Vision mới|new Honda Vision');
+  assert.equal(low('Một công ty của người Việt', 'A Vietnamese-owned firm'), 'một công ty của người Việt|a Vietnamese-owned firm');
+  assert.equal(low('Kỹ sư DevOps / an ninh mạng', 'DevOps / security engineer'), 'kỹ sư DevOps / an ninh mạng|DevOps / security engineer');
+  assert.equal(low('Căn hộ', 'SUV'), 'căn hộ|SUV'); assert.equal(low('Bộ Y tế', 'Ministry of Health'), 'Bộ Y tế|Ministry of Health'); assert.equal(low('Nha Trang', 'Da Nang'), 'Nha Trang|Da Nang');
+});

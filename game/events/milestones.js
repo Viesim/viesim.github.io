@@ -3,7 +3,9 @@
   'use strict';
   const { clamp, X, M, log, chance, pick, wpick, ri, law, LAW } = SY;
   const E = o => { o.milestone = true; SY.EV[o.id] = o; };
-  const lw = s => s.split(' ').map(w => w.length > 1 && w === w.toUpperCase() ? w : w.toLowerCase()).join(' '), low = t => [lw(t[0]), lw(t[1])];     // giữ nguyên chữ viết tắt như SUV
+  const PROPER = /^(Honda|Vietnam|Vietnamese|English|French|Russian|Chinese|Japanese|Korean|German|British|Thai|Hanoi|Việt Nam|Hà Nội|Hàn Quốc|Nhật Bản|Trung Quốc|Hải Phòng|Đà Nẵng|Cần Thơ|Huế|Mỹ$|Anh$|Nhật$|Hàn$|Japan|Korea|Tết)(?![\p{L}])/u;
+  /* chỉ hạ chữ cái đầu câu: giữ chữ viết tắt (SUV, DevOps) và tên riêng (Honda, tiếng Anh, Hà Nội) */
+  const lw = s => { const w = s.split(' ')[0]; return /^.+[\p{Lu}\d]/u.test(w) || PROPER.test(s) || /^(University|Ministry|Department|Office) of /.test(s) || /^(?!Tiếng |Môn |Vay |An? |The |New Honda)\S+ \p{Lu}[\p{Ll} ]/u.test(s) ? s : s.charAt(0).toLowerCase() + s.slice(1); }, low = t => [lw(t[0]), lw(t[1])];
   SY.low = low;
   const STEM = ['it', 'electronics', 'engineering', 'science', 'construction', 'agri'];
 
