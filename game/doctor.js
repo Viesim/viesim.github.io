@@ -67,6 +67,12 @@
     S.hist.push({ k: 'nt', sp, a: S.age, z: null }); S.doc.h = S.hist.length - 1; S.q = S.q.filter(q => q.id !== 'm_ratruong' && q.id !== 'aw_moi');
   };
   const closeNt = S => { const h = S.hist[S.doc.h]; if (h && h.k === 'nt' && h.z === null) h.z = S.age; delete S.doc.nt; };
+  /* đi tù, nhập ngũ, ra nước ngoài: mọi khóa đào tạo và kỳ thực hành dừng lại */
+  SY.docStop = function (S) {
+    const d = S.doc; if (!d) { S.fl.pracNow = 0; return; } if (d.nt || d.ck) log(S, d.nt ? ['Kỳ nội trú của bạn dừng lại ở đây.', 'Your residency ends here.'] : ['Khóa chuyên khoa của bạn dừng lại ở đây.', 'Your specialist training ends here.'], 'edu');
+    if (d.nt) closeNt(S); delete d.ck; S.fl.pracNow = 0;
+  };
+  const docWork = S => isDocJob(S.job) || SY.allBiz(S).some(b => SY.bizT(b).lic && SY.bizT(b).lic.f === 'medicine' && !b.off);
   SY.ntQuit = function (S) { if (!SY.inResidency(S)) return null; closeNt(S); const t = ['Bạn nộp đơn xin thôi học nội trú. Trưởng khoa ký, không hỏi, rồi rót cho bạn một chén trà.', 'You hand in your notice as a resident. The head of department signs without asking and pours you a cup of tea.']; S.st.joy = clamp(S.st.joy + 4); S.st.rep = clamp(S.st.rep - 3); log(S, t, 'edu'); return { t }; };
 
   /* ---------- specialist training while working: CKI, then CKII ---------- */
@@ -77,7 +83,7 @@
     if (!S.fl.lic) w.push(['Cần giấy phép hành nghề', 'Needs a practising licence']);
     if (lv === 'ck1') { if (d.lv) w.push(['Đã có chuyên khoa', 'You already have a specialty']); if (y < 1) w.push(['Cần ít nhất 1 năm làm bác sĩ (thông số trò chơi)', 'Needs at least 1 year as a doctor (game setting)']); }
     else { if (d.lv !== 'nt' && d.lv !== 'ck1') w.push(d.lv === 'ck2' ? ['Đã có chuyên khoa II', 'You already hold it'] : ['Cần bằng nội trú hoặc chuyên khoa I', 'Needs residency or the first specialist degree']); else if (S.age - d.la < 3) w.push(['Cần 3 năm làm đúng chuyên khoa (thông số trò chơi)', 'Needs 3 years in the specialty (game setting)']); }
-    if (!isDocJob(S.job) && !SY.allBiz(S).some(b => SY.bizT(b).lic && SY.bizT(b).lic.f === 'medicine' && !b.off)) w.push(['Phải đang làm bác sĩ', 'You must be working as a doctor']);
+    if (!docWork(S)) w.push(['Phải đang làm bác sĩ', 'You must be working as a doctor']);
     return w;
   };
   SY.ckOdds = (S, lv) => clamp((lv === 'ck1' ? 0.72 : 0.6) + (S.st.iq - 72) / 70 + (S.eff - 1) * 0.08, 0.15, 0.96);
@@ -99,17 +105,18 @@
     if (d.nt) {
       const n = d.nt; n.y++; const net = SY.DSTI - SY.DTUI; S.tot.edu += SY.DTUI; S.tot.gross += SY.DSTI; if (S.fl.lic) d.pr = (d.pr || 0) + 1; else S.fl.prac = 1;
       if (net < 0) { const cap = SY.osFam(S); if (cap < -net) g.pay(-net); } else S.cash += net;
-      S.xp.doctor = (S.xp.doctor || 0) + 1; g.fx({ iq: 1.4, joy: -5, hp: -3 }); S.d = null;
+      S.xp.doctor = (S.xp.doctor || 0) + 1; (S.top = S.top || {}).doctor = Math.max(S.top.doctor || 0, Math.min(3, SY.lvOf(S.xp.doctor))); g.fx({ iq: 1.4, joy: -5, hp: -3 }); S.d = null;
       log(S, X('Năm nội trú thứ {y}, {s}. Bạn ngủ ở viện nhiều hơn ở nhà. Phụ cấp {a}, học phí {b} (ước tính).', 'Year {y} of residency in {s}. You sleep at the hospital more than at home. Allowance {a}, tuition {b} (estimate).', { y: n.y, s: SY.low(SP[n.sp].t), a: M(SY.DSTI), b: M(SY.DTUI) }), 'edu');
       if (n.y >= 3) {
         if (!n.re && !chance(S, clamp(0.93 + (S.st.iq - 75) / 200, 0.7, 0.99))) { n.re = 1; n.y = 2; log(S, ['Hội đồng chưa cho bạn qua. Bạn ở lại thêm một năm.', 'The board does not pass you yet. You stay one more year.'], 'edu'); return; }
         const sp = n.sp; closeNt(S); step(S, 'nt', sp); g.fx({ joy: 14, rep: 9 }).ach('noitru'); S.d = null;
         log(S, X('Bạn tốt nghiệp bác sĩ nội trú {s}. Bạn ngủ một mạch mười bốn tiếng, và mơ thấy chuông gọi trực.', 'You finish your residency in {s}. You sleep fourteen hours straight and dream of the on-call bell.', { s: SY.low(SP[sp].t) }), 'edu');
-        if (!S.job && !S.biz) { S.gradAge = S.age; SY.enqueue(S, 'm_ratruong'); }
+        if (!S.job && !S.biz && !S.ret) { S.gradAge = S.age; SY.enqueue(S, 'm_ratruong'); }
       }
       return;
     }
     if (d.ck && (S.jail || S.mil || S.abroad)) { delete d.ck; return; }
+    if (d.ck && !docWork(S)) { log(S, ['Khóa chuyên khoa tạm dừng: bạn phải đang làm bác sĩ thì mới học tiếp được.', 'Your specialist training is on hold: you must be working as a doctor to continue.'], 'edu'); return; }
     if (d.ck) {
       const c = d.ck; c.y++; g.pay(SY.DCK[c.lv]); S.tot.edu += SY.DCK[c.lv]; g.fx({ joy: -3, hp: -1.5, iq: 1 }); S.d = null;
       if (c.y >= 2) { delete d.ck; step(S, c.lv, c.sp); g.fx({ joy: 9, rep: c.lv === 'ck2' ? 7 : 4 }); if (c.lv === 'ck2') g.ach('ck2'); S.d = null; log(S, X('Bạn bảo vệ xong luận văn và nhận bằng {l}, {s}.', 'You defend your thesis and become a {l} in {s}.', { l: SY.low(SY.DLV[c.lv]), s: SY.low(SP[c.sp].t) }), 'edu'); }

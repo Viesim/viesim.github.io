@@ -74,11 +74,12 @@
 
   /* ---------- 5. civil service quiz ---------- */
   B.quiz = function (S, v) {
-    const z = UI.quiz = UI.quiz && UI.quiz.key === v.p.qs.join() ? UI.quiz : { key: v.p.qs.join(), i: 0, right: 0, a: null }, q = SY.D.quiz[v.p.qs[z.i]], b = SY.civilBoard(S)[v.p.i], done = z.a !== null;
+    /* tiến độ nằm trong bản lưu: tải lại trang không được làm lại từ câu 1 */
+    const z = S.q[0].p.z = S.q[0].p.z || { i: 0, right: 0, a: null }, q = SY.D.quiz[v.p.qs[z.i]], b = SY.civilBoard(S)[v.p.i], done = z.a !== null;
     return sheet(title(t(v.title)) + `<div class="in"><p class="sm mut">${b ? t(b.n) + '. ' : ''}${t(v.text)}</p><p class="h3">${L('Câu ', 'Question ')}${z.i + 1}/5 · ${L('đúng ', 'right ')}${z.right}</p><p>${esc(q[UI.k])}</p>${q[2].map((o, i) => `<button type="button" class="opt" ${at('ans', i)}${done ? ' disabled style="opacity:1' + (i === q[3] ? ';border-color:var(--ok)' : i === z.a ? ';border-color:var(--bad)' : '') + '"' : ''}>${t(o)}${done && i === q[3] ? `<small class="ok">${L('Đáp án đúng', 'Correct answer')}</small>` : done && i === z.a ? `<small class="bad">${L('Bạn chọn', 'Your answer')}</small>` : ''}</button>`).join('')}${done ? `<p class="lawnote" style="margin-top:14px">${esc(q[4 + UI.k])}</p>` : ''}</div>${done ? `<div class="foot">${btn('qnext', undefined, z.i < 4 ? L('Câu tiếp', 'Next question') : L('Xem kết quả', 'See the result'), 'w')}</div>` : ''}`, 1);
   };
-  on.ans = v => { const z = UI.quiz, S = UI.S, q = SY.D.quiz[S.q[0].p.qs[z.i]]; if (z.a !== null) return; z.a = +v; if (z.a === q[3]) z.right++; UI.draw(); const i = document.querySelector('#over .in'); if (i) i.scrollTop = 1e5; };
-  on.qnext = () => { const z = UI.quiz, S = UI.S; if (z.i < 4) { z.i++; z.a = null; UI.draw(); document.querySelector('#over .in').scrollTop = 0; return; } UI.quiz = null; const r = SY.endCivil(S, z.right); if (r && r.ok) UI.pan = { id: 'work' }; if (r && r.t) UI.res = { title: ['Kết quả thi công chức', 'Civil service exam result'], text: r.t }; UI.save(); UI.draw(); };
+  on.ans = v => { const S = UI.S, z = S.q[0].p.z, q = SY.D.quiz[S.q[0].p.qs[z.i]]; if (z.a !== null) return; z.a = +v; if (z.a === q[3]) z.right++; UI.save(); UI.draw(); const i = document.querySelector('#over .in'); if (i) i.scrollTop = 1e5; };
+  on.qnext = () => { const S = UI.S, z = S.q[0].p.z; if (z.i < 4) { z.i++; z.a = null; UI.save(); UI.draw(); document.querySelector('#over .in').scrollTop = 0; return; } const r = SY.endCivil(S, z.right); if (r && r.ok) UI.pan = { id: 'work' }; if (r && r.t) UI.res = { title: ['Kết quả thi công chức', 'Civil service exam result'], text: r.t }; UI.save(); UI.draw(); };
 
   /* ---------- 4. payslip ---------- */
   function pay(s, parts, k) {

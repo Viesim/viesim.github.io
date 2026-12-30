@@ -30,8 +30,8 @@
     { t: ['Tự huấn luyện mô hình lớn', 'Train a large model of your own'], s: ['Tốn máy tính khủng khiếp. Lỗ dài, chỉ lãi lớn khi công nghệ từ 4/5 và sức khỏe từ 65', 'Burns through computing power. Long losses, and big profit only with technology at 4 of 5 and health of 65'], min: 1e11 }
   ];
   const dirK = SY.dirK = b => b.dir === undefined ? { m: 1, g: 0, f: 1 } : b.dir === 0 ? { m: 1, g: 0.01, f: 1 } : b.dir === 1 ? { m: b.q >= 55 ? 1.15 : 0.8, g: 0.02, f: 1.1 } : { m: b.q >= 65 && (b.tech || 0) >= 4 ? 1.7 : -0.3, g: 0.06, f: 1.5 };
-  SY.dirOff = (S, b, d) => b.dir === d ? null : S.yr['dir' + (b.h || 0)] ? ['Mỗi năm đổi hướng một lần', 'One change of direction a year'] : SY.opBase(b) + (b.fund || 0) < SY.DIR[d].min ? X('Cần vốn từ {v}', 'Needs capital of {v}', { v: SY.M(SY.DIR[d].min) }) : null;
-  SY.setDir = function (S, b, d) { if (!SY.bizT(b).ai || !SY.DIR[d] || b.dir === d || SY.dirOff(S, b, d) || S.q.length) return null; b.dir = d; if (b.y) b.q = clamp(b.q - 6); S.yr['dir' + (b.h || 0)] = 1; const t = X('Công ty AI của bạn chọn hướng: {d}.', 'Your AI company picks its road: {d}.', { d: SY.low(SY.DIR[d].t) }); log(S, t, 'work'); return { t }; };
+  SY.dirOff = (S, b, d) => b.dir === d ? null : S.yr['dir' + SY.bizKey(b)] ? ['Mỗi năm đổi hướng một lần', 'One change of direction a year'] : SY.opBase(b) + (b.fund || 0) < SY.DIR[d].min ? X('Cần vốn từ {v}', 'Needs capital of {v}', { v: SY.M(SY.DIR[d].min) }) : null;
+  SY.setDir = function (S, b, d) { if (!SY.bizT(b).ai || !SY.DIR[d] || b.dir === d || SY.dirOff(S, b, d) || S.q.length) return null; b.dir = d; if (b.y) b.q = clamp(b.q - 6); S.yr['dir' + SY.bizKey(b)] = 1; const t = X('Công ty AI của bạn chọn hướng: {d}.', 'Your AI company picks its road: {d}.', { d: SY.low(SY.DIR[d].t) }); log(S, t, 'work'); return { t }; };
 
   const RV = [['Chỗ lâu năm trong vùng', 'The long-established one'], ['Chuỗi lớn nhiều vốn', 'The big, well-funded chain'], ['Tay mới nổi trên mạng', 'The online newcomer']];
   SY.prodFix = function (b) {
@@ -56,13 +56,19 @@
     return { dem, made, sold, ord, waste, rev, mkc, late: D.vol - ord, miss: Math.max(0, dem - sold), pro: rev - cost - mkc - fixed - D.fee, inc: c * made };
   };
   SY.rev0 = (S, b) => b.cap * SY.bizT(b).turn * b.g * (0.8 + b.q / 250) * SY.clinicK(S, b);
+  /* phần doanh thu phải nộp thuế tiêu thụ đặc biệt */
+  const sctK = b => { const r = SY.bizT(b).sct || 0; return r / (1 + r); };
   /* dự báo cho màn hình: theo sức khỏe và quy mô hiện tại, chưa trừ thuế, lãi vay */
   SY.prodEst = function (S, b, pd) {
-    pd = Object.assign({}, SY.prodFix(b).pd, pd); const r0 = SY.rev0(S, b) * (b.cr ? 0.7 : 1), mar = SY.marOf(S, b), s = sales(b, mar, pd), u = r0 / spec(b)[1], h = sales(b, mar, pd, 0.12), l = sales(b, mar, pd, -0.12), r = v => Math.round(v / 1e6) * 1e6;
-    return { price: Math.round(spec(b)[1] * pd.px / 100 / 500) * 500, dem: Math.round(u * s.dem), made: Math.round(u * s.made), sold: Math.round(u * (s.sold + s.ord)), waste: Math.round(u * s.waste), miss: Math.round(u * s.miss), rev: r(r0 * s.rev), profit: r(r0 * s.pro), lo: r(r0 * Math.min(l.pro, h.pro, s.pro)), hi: r(r0 * Math.max(l.pro, h.pro, s.pro)), mk: r(r0 * s.mkc), inc: r(r0 * s.inc) };
+    pd = Object.assign({}, SY.prodFix(b).pd, pd); const R = SY.rev0(S, b), r0 = R * (b.cr ? 0.7 : 1), x = sctK(b), mar = SY.marOf(S, b), s = sales(b, mar, pd), u = r0 / spec(b)[1], h = sales(b, mar, pd, 0.12), l = sales(b, mar, pd, -0.12), r = v => Math.round(v / 1e6) * 1e6;
+    for (const o of [s, h, l]) o.pro -= x * o.rev;
+    const o = { price: Math.round(spec(b)[1] * pd.px / 100 / 500) * 500, dem: Math.round(u * s.dem), made: Math.round(u * s.made), sold: Math.round(u * (s.sold + s.ord)), waste: Math.round(u * s.waste), miss: Math.round(u * s.miss), rev: r(r0 * s.rev), profit: r(r0 * s.pro), lo: r(r0 * Math.min(l.pro, h.pro, s.pro)), hi: r(r0 * Math.max(l.pro, h.pro, s.pro)), mk: r(r0 * s.mkc), inc: r(r0 * s.inc), sct: r(r0 * x * s.rev) };
+    /* đang gặp biến cố: hoặc gượng dậy và bán như thường, hoặc lỗ thêm một năm (5 đến 14% doanh thu) */
+    if (b.cr) Object.assign(o, { cr: SY.upP(b), ok: r(R * s.pro), bad: r(-r0 * s.rev * (0.095 + x)), lo: r(-r0 * s.rev * (0.14 + x)), hi: r(R * Math.max(l.pro, h.pro, s.pro)) }), o.profit = o.bad;
+    return o;
   };
   /* kế toán thử các mức giá, giữ nguyên những lựa chọn khác */
-  SY.prodBest = function (S, b) { let best = 100, m = -1e18; const mar = SY.marOf(S, b); SY.prodFix(b); for (let px = 60; px <= 180; px += 5) { const s = sales(b, mar, Object.assign({}, b.pd, { px })); if (s.pro > m + 1e-6) { m = s.pro; best = px; } } return best; };
+  SY.prodBest = function (S, b) { let best = 100, m = -1e18; const mar = SY.marOf(S, b), x = sctK(b); SY.prodFix(b); for (let px = 60; px <= 180; px += 5) { const s = sales(b, mar, Object.assign({}, b.pd, { px })); const v = s.pro - x * s.rev; if (v > m + 1e-6) { m = v; best = px; } } return best; };
   /* sức khỏe và tốc độ lớn chịu ảnh hưởng của cách bán hàng năm nay */
   SY.prodQ = b => { const pd = b.pd, k = IN[pd.in]; return k[3] + clamp((1 - pd.px / 100 / k[1]) * 7, -2.2, 1); };
   SY.prodG = (b, s) => MKG[b.pd.mk] + clamp((s.sold - 1) * 0.06, -0.03, 0.03);

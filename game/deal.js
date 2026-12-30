@@ -54,11 +54,11 @@
     for (let i = 0; i < n && L.length; i++) b.of.push(make(S, b, L.splice(ri(S, 0, L.length - 1), 1)[0]));
     if (chance(S, 0.05) && !(b.dl || []).some(d => d.k === 'gia')) b.of.push(make(S, b, 'gia'));
   };
-  const key = (b, k) => 'dl_' + k + (b.h === undefined ? 0 : b.h), up = (S, b) => (S.d = null, b);
+  const key = (b, k) => 'dl_' + k + SY.bizKey(b), up = (S, b) => (S.d = null, b);
   SY.DLMAX = 4;
   SY.dealOff = (S, b, o) => b.off ? ['Bạn không còn điều hành cơ sở này', 'You no longer run this business'] : (b.dl || []).length >= SY.DLMAX ? ['Chỉ theo được bốn hợp đồng cùng lúc', 'You can keep up with four contracts at most'] : (b.dl || []).some(d => d.k === o.k) ? ['Đang có một hợp đồng cùng loại', 'You already have a contract of this kind'] : o.c && (SY.payer(b) ? b.fund : S.cash + S.inv.dep) < o.c ? X('Cần {v}', 'Needs {v}', { v: M(o.c) }) : null;
   SY.dealSign = function (S, b, i) {
-    const o = b && b.of && b.of[i]; if (!o || SY.dealOff(S, b, o) || S.q.length) return null; const g = SY.G(S); b.of.splice(i, 1); if (o.c) { if (SY.payer(b)) { b.fund -= o.c; b.eq = Math.max(1, b.eq - o.c); b.val = Math.max(1, Math.round(b.val - (o.k === 'jv' ? 0.1 : 1) * o.c * b.own)); } else g.pay(o.c); }
+    const o = b && b.of && b.of[i]; if (!o || SY.dealOff(S, b, o) || S.q.length) return null; const g = SY.G(S); b.of.splice(i, 1); const pay = SY.payer(b); /* chủ bỏ tiền túi vào liên doanh của công ty: là góp thêm vốn */ if (o.k === 'jv' && !pay) SY.ownerIn(S, b, o.c, 1); if (o.c) { if (pay || o.k === 'jv') { b.fund -= o.c; b.eq = Math.max(1, b.eq - o.c); b.val = Math.max(1, Math.round(b.val - (o.k === 'jv' ? 0.4 : 1) * o.c * b.own)); } else g.pay(o.c); }
     delete o.hg; o.y0 = o.y; (b.dl = b.dl || []).push(o); S.fl.deals = (S.fl.deals || 0) + 1; if (S.fl.deals >= 10) g.ach('doitac');
     const t = o.k === 'gia' ? ['Bốn người bắt tay trong phòng kín và không ai viết gì ra giấy. Ai cũng biết vì sao.', 'Four people shake hands in a closed room. Nobody writes anything down, and everyone knows why.'] : X('{n} ký {k} với {w}, thời hạn {y} năm.', '{n} signs a {k} with {w} for {y} years.', { n: SY.bizName(b), k: low(DEAL[o.k].t), w: low(SY.dealWho(o)), y: o.y });
     up(S, b); log(S, t, 'work'); return { t };

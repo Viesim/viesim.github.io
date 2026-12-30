@@ -64,7 +64,7 @@
         S.d = S.d || {}; S.d.cash = (S.d.cash || 0) - v;
         if (S.cash >= v) { S.cash -= v; return true; }
         const short = v - Math.max(0, S.cash); S.cash = Math.min(S.cash, 0);
-        if (S.age < 18 || (S.edu.uni && !S.job)) { S.cash = 0; return true; }  // gia đình lo
+        if (S.age < 18 || (S.edu.uni && !S.job && S.age < 26 && g.parent())) { S.cash = 0; return true; }  // gia đình lo
         SY.borrow(S, 'cons', short, 3, why); return false;
       },
       can: v => S.cash + S.inv.dep >= v,
@@ -145,11 +145,12 @@
     const deep = r.role === 'spouse' || r.role === 'child' ? 28 : r.role === 'father' || r.role === 'mother' ? 22 : 10;
     S.st.joy = clamp(S.st.joy - deep * (0.5 + r.c / 200));
     log(S, X('{w}, {n}, qua đời ở tuổi {a}.', '{w}, {n}, passes away at {a}.', { w, n: r.n, a: r.age }), 'loss');
+    if (['spouse', 'partner'].includes(r.role) && r.sex === 'F' && S.me.sex === 'M') S.fl.preg = 0;
     /* nối tiếp đời trước thì biết cha hoặc mẹ còn lại giữ bao nhiêu (est); không thì ước theo thu nhập gia đình */
-    let got = 0; const kept = S.rel.reduce((s, x) => s + (!x.alive && x.est || 0), 0);
-    if ((r.role === 'father' || r.role === 'mother') && (S.age >= 18 || kept) && !g.parent()) {
+    let got = 0; const kept = S.rel.reduce((s, x) => s + (!x.alive && x.est || 0), 0), known = S.rel.some(x => !x.alive && (x.role === 'father' || x.role === 'mother') && x.est !== undefined);
+    if ((r.role === 'father' || r.role === 'mother') && !g.parent()) {
       const heirs = 1 + S.rel.filter(x => x.alive && x.role === 'sib').length;
-      const est = Math.round((kept ? kept * (0.55 + rnd(S) * 0.4) / heirs : 0) / 1e6) * 1e6 || Math.round(S.fam.inc * (10 + S.fam.q * 14) * (0.6 + rnd(S) * 0.8) / heirs / 1e6) * 1e6;
+      const est = known ? Math.round(kept * (0.55 + rnd(S) * 0.4) / heirs / 1e6) * 1e6 : Math.round(S.fam.inc * (10 + S.fam.q * 14) * (0.6 + rnd(S) * 0.8) / heirs / 1e6) * 1e6;
       if (est > 5e6) {
         got = est;
         if (S.age < 18) S.inv.dep += est; else S.cash += est;
@@ -179,7 +180,9 @@
   /* nhà đang ở: căn đầu tiên ở đúng tỉnh mình sống mà không cho thuê. Các căn còn lại mặc định cho thuê, đất thì phải tự chọn */
   SY.liveHome = S => S.assets.find(a => a.k === 'home' && a.let !== 1 && (a.let === 0 || !String(a.id).startsWith('tro@')) && (a.p === undefined || a.p === S.me.p));
   SY.isLet = (S, a) => SY.isProp(a) && !a.noxh && (a.let === 1 || (a.let === undefined && a.k === 'home' && a !== SY.liveHome(S)));
-  SY.withParents = S => !S.fl.moved && !!G(S).parent() && S.me.p === S.me.bp && !G(S).spouse;
+  SY.withParents = S => !S.fl.moved && !!G(S).parent() && S.me.p === SY.homeP(S) && !G(S).spouse;
+  /* con chung với người đã ly hôn và còn sống: người ấy nuôi, bạn cấp dưỡng */
+  SY.supKid = (S, c) => !!S.fl.alimony && c.age < 18 && (c.co !== undefined ? S.rel.some(r => r.id === c.co && r.role === 'ex' && r.alive) : c.ad === undefined && c.age >= S.age - S.fl.divorced);
 
   /* chi phí một năm của người trưởng thành tự lập, chưa tính trả nợ */
   function costs(S) {
@@ -189,19 +192,19 @@
     o.live = Math.round(ECO.live[S.life - 1] * k * adults * (wp ? 0.62 : 1) * 12);
     o.rent = wp || SY.liveHome(S) || S.job && (S.job.k === 'army') ? 0 : Math.round(rentMonth(S) * 12);
     let kids = 0;
-    for (const c of g.kids) if (c.age < 22 && !c.indep) kids += (c.age < 6 ? 2.6e6 : c.age < 18 ? 3.1e6 : 5.2e6) * [0.7, 1, 1.9][S.life - 1] * k * 12;
+    for (const c of g.kids) if (c.age < 22 && !c.indep && !SY.supKid(S, c)) kids += (c.age < 6 ? 2.6e6 : c.age < 18 ? 3.1e6 : 5.2e6) * [0.7, 1, 1.9][S.life - 1] * k * 12;
     o.kids = Math.round(kids);
     o.sup = S.fl.support && g.parent() ? S.fl.support * 12 : 0;
     o.veh = S.assets.reduce((s, a) => s + SY.upkeep(a), 0);
+    /* học hoặc làm ở nước ngoài: phần ăn ở của mình đã tính trong chi phí bên đó, ở nhà chỉ còn vợ chồng con cái chưa đi cùng */
+    if (S.abroad || S.yr.away) { const f = S.abroad && S.abroad.fam; o.live = Math.round(o.live * (sp && !f ? 0.42 : 0)); if (f || !sp && !o.kids) o.rent = 0; if (f) o.kids = 0; }
     o.total = o.live + o.rent + o.kids + o.sup + o.veh;
     return o;
   }
   SY.costs = costs;
 
-  function moneyYear(S) {
-    const g = G(S), adult = S.age >= 19 && !S.edu.uni && !S.mil && !S.jail && S.edu.lv !== 'voc' && (S.job || S.biz || S.ret || S.fl.moved || S.age >= 23 || g.spouse);
-    const led = { inc: S.star && S.star.last && S.star.last.a === S.age ? Math.max(0, S.star.last.net) : 0, out: 0, items: [] };
-    /* lợi suất tài sản tài chính, giá thực */
+  /* tài sản sinh lời, lên giá, xuống giá. Người chưa đủ 18 tuổi: tiền thuê nhà vào sổ tiết kiệm */
+  function assetYear(S, led) {
     if (S.inv.dep > 0) S.inv.dep = Math.round(S.inv.dep * (1 + real(ECO.depNom)));
     const rs = S.mk.stock, rg = Math.max(-0.4, ECO.gold[0] + ECO.gold[1] * rn(S));
     S.mk.gold = rg; SY.portfolioYear(S);
@@ -213,32 +216,35 @@
     let lets = 0; const empty = [];
     for (const a of S.assets) if (SY.isLet(S, a)) { const v = a.v * SY.rentYield(a), e = chance(S, 0.12); if (e) empty.push(a); a.ry = Math.round(v * (e ? 0.5 : 1)); lets += a.ry; } else delete a.ry;
     if (empty.length) log(S, X('{n} trống khách nửa năm, tiền thuê năm nay giảm một nửa.', 'Your {m} stands empty for half the year, so its rent is halved.', { n: empty[0].n[0], m: SY.low(empty[0].n)[1] }), 'money');
-    if (lets) { const t = Math.max(0, lets - 1e9) * 0.05; S.cash += Math.round(lets - t); S.tot.tax += Math.round(t); led.inc += lets; }
+    if (lets) { const t = Math.max(0, lets - 1e9) * 0.05; if (S.age < 18) S.inv.dep += Math.round(lets - t); else S.cash += Math.round(lets - t); S.tot.tax += Math.round(t); led.inc += lets; }
     if (S.inv.gold > 0) S.inv.gold = Math.round(S.inv.gold * (1 + rg));
     for (const a of S.assets) {
       if (SY.isProp(a)) a.v = Math.round(a.v * (1 + 0.018 + SY.zoneVol(a) * rn(S)));
       else a.v = Math.round(a.v * (a.k === 'car' ? 0.87 : 0.88));
       a.y = (a.y || 0) + 1;
     }
+  }
+  SY.assetYear = assetYear;
+
+  function moneyYear(S) {
+    const g = G(S), adult = S.age >= 19 && !S.edu.uni && !S.mil && !S.jail && S.edu.lv !== 'voc' && (S.job || S.biz || S.ret || S.fl.moved || S.age >= 23 || g.spouse);
+    const led = { inc: S.star && S.star.last && S.star.last.a === S.age ? Math.max(0, S.star.last.net) : 0, out: 0, items: [] };
+    assetYear(S, led);
     if (adult) {
       const c = costs(S), sp = g.spouse;
-      /* học hoặc làm ở nước ngoài: phần ăn ở của mình đã tính trong chi phí bên đó, ở nhà chỉ còn vợ chồng con cái */
-      if (S.abroad && S.abroad.st) { const f = sp && !S.abroad.fam ? 0.42 : 0; c.total -= Math.round(c.live * (1 - f)); c.live = Math.round(c.live * f); if (!sp && !g.kids.length) { c.total -= c.rent; c.rent = 0; } }
-      if (sp && sp.net) { S.cash += sp.net; led.inc += sp.net; }
+      if (sp && sp.net && !(S.abroad && S.abroad.fam)) { S.cash += sp.net; led.inc += sp.net; }
       S.cash -= c.total; led.out += c.total; led.c = c;
       S.lastCost = c;
     }
     /* trả nợ */
+    const due = [], cons0 = S.loans.filter(l => l.k === 'cons').reduce((s, l) => s + l.bal, 0);
     for (const l of S.loans) {
       const grace = (l.k === 'stu' || l.k === 'stem' || l.k === 'duhoc') && (S.edu.uni || S.abroad && S.abroad.st === 1 || S.gradAge !== undefined && S.age - S.gradAge < 1);
       if (grace) continue;
       const pay = Math.min(law.annuity(l.bal, l.rate, l.yrs), Math.round(l.bal * (1 + l.rate)));
-      S.cash -= pay; led.out += pay; l.paid = pay;
+      S.cash -= pay; led.out += pay; l.paid = pay; due.push({ l, pay, b: l.bal });
       l.bal = Math.max(0, Math.round(l.bal * (1 + l.rate) - pay)); l.yrs--;
     }
-    const done = S.loans.filter(l => l.bal < 1000 || l.yrs <= 0);
-    for (const l of done) if (l.k === 'home' || l.k === 'noxh' || l.k === 'stu' || l.k === 'stem') log(S, X('Bạn trả xong khoản {l}.', 'You pay off your {l}.', { l: [LOAN[l.k][0].toLowerCase(), LOAN[l.k][1].toLowerCase()] }), 'money');
-    S.loans = S.loans.filter(l => !done.includes(l));
     S.led = led;
     /* thiếu tiền: rút tiết kiệm, bán vàng, cổ phiếu, rồi mới nợ */
     if (S.cash < 0) {
@@ -256,15 +262,24 @@
         const cap = Math.max(40e6, 0.5 * led.inc + 6 * (S.job ? SY.grossMonth(S) : 0));
         for (const k of ['car', 'land', 'home']) if (S.cash < 0 && debt - S.cash > cap) { const i = S.assets.findIndex(a => a.k === k); if (i >= 0 && SY.sell) SY.sell(S, i); }
         if (S.cash > 0) for (const l of S.loans.filter(l => l.k === 'cons')) { const t = Math.min(l.bal, S.cash); l.bal -= t; S.cash -= t; }
-        S.loans = S.loans.filter(l => l.bal >= 1000);
-        const can = clamp(cap - consDebt(), 0, Math.max(0, -S.cash));
+        S.loans = S.loans.filter(l => l.bal >= 1000 || due.some(d => d.l === l));
+        const can = clamp(cap - Math.max(cons0, consDebt()), 0, Math.max(0, -S.cash));
         if (can > 0) { SY.borrow(S, 'cons', can, 3); S.st.joy = clamp(S.st.joy - 6); log(S, X('Chi vượt thu, bạn phải vay thêm {v}.', 'You spend more than you earn and borrow {v}.', { v: M(can) }), 'money'); }
         /* phần không ai cho vay nữa thì phải nhịn */
         if (S.cash + can < -1e6) { S.life = 1; S.st.joy = clamp(S.st.joy - 5); S.st.hp = clamp(S.st.hp - 2, 1); log(S, X('Không ai cho vay thêm. Bạn cắt mọi khoản chi, năm nay thiếu hụt {v}.', 'Nobody will lend you more. You cut everything and still go {v} short this year.', { v: M(-S.cash - can) }), 'money'); }
+        /* nợ không tự biến mất: phần trả thiếu của năm nay quay lại sổ nợ, tối đa bằng số nợ đầu năm */
+        const un = -S.cash - can, all = due.reduce((s, d) => s + (S.loans.includes(d.l) ? d.pay : 0), 0);
+        if (un > 0 && all > 0) {
+          let back = 0; for (const d of due) if (S.loans.includes(d.l)) { const v = Math.min(d.b, d.l.bal + d.pay * Math.min(1, un / all)); back += v - d.l.bal; d.l.bal = Math.round(v); if (d.l.bal >= 1000 && (d.l.yrs <= 0 || un > all * 0.5)) d.l.yrs++; }
+          if (back > 1e6) log(S, X('Bạn không trả đủ nợ năm nay. {v} vẫn còn nguyên trong sổ.', 'You cannot meet this year\'s repayments. {v} stays on the books.', { v: M(back) }), 'money');
+        }
         S.cash = Math.max(0, S.cash);
         if (consDebt() > 60e6 && S.fl.broke >= 3) SY.enqueue(S, 'm_vono');
       }
     } else if (S.fl.broke) S.fl.broke = Math.max(0, S.fl.broke - 1);
+    const done = S.loans.filter(l => l.bal < 1000 || l.yrs <= 0);
+    for (const l of done) if (l.k === 'home' || l.k === 'noxh' || l.k === 'stu' || l.k === 'stem') log(S, X('Bạn trả xong khoản {l}.', 'You pay off your {l}.', { l: [LOAN[l.k][0].toLowerCase(), LOAN[l.k][1].toLowerCase()] }), 'money');
+    S.loans = S.loans.filter(l => !done.includes(l));
   }
   SY.netWorth = S => S.cash + S.inv.dep + S.inv.stock + S.inv.gold + S.assets.reduce((s, a) => s + a.v, 0) + SY.exVal(S) + SY.allBiz(S).reduce((s, b) => s + (b.val || 0), 0) - S.loans.reduce((s, l) => s + l.bal, 0);
 
@@ -315,9 +330,15 @@
   SY.CAUSE = CAUSE;
 
   /* ---------- random events ---------- */
+  /* câu chuyện có nhắc tới bố (f), mẹ (m) hoặc cả hai (b): chỉ kể khi người ấy còn sống */
+  const PA = {};
+  for (const [k, l] of [['m', 'c_nhatre c_lixi t_hocthem n_lacsieuthi c_muctim n_vetuong n_embup n_meohoang n_anvat n_kenhvideo n_hanglac p_goimay p_hatgiong t_thukin t_cao c_boi gi_giasu u_muahe w_nghiepdu a_donvi x_nho os_cotdon ow_ten r_vetet'], ['f', 'n_sotay p_taisao n_vequetrai c_nuoiga h_kyluat l_congtruong gi_thephu gi_congty os_giaosu'], ['b', 'c_noidoi h_nghe t_dienthoai c_batnat t_vape t_xedien u_chuyennganh gi_canho gi_songgio gi_nhobome ow_connoi']]) for (const id of l.split(' ')) PA[id] = k;
+  const paOk = (g, k) => (k === 'f' || !!g.mother) && (k === 'm' || !!g.father);
+  SY.PA = PA; SY.paFits = (g, id) => !PA[id] || paOk(g, PA[id]);
   function eligible(S, ev, g) {
     if (ev.milestone || ev.chain || ev.turn || !ev.a) return false;
     if (S.age < ev.a[0] || S.age > ev.a[1]) return false;
+    if (!SY.paFits(g, ev.id)) return false;
     if (ev.once !== false && S.seen[ev.id] && !ev.cd) return false;
     if (ev.cd && S.last[ev.id] !== undefined && S.age - S.last[ev.id] < ev.cd) return false;
     if (ev.max && (S.seen[ev.id] || 0) >= ev.max) return false;
@@ -383,13 +404,14 @@
   };
 
   SY.pocket = function (S) {
+    if (S.inv.dep > 0 || S.inv.gold > 0 || S.inv.stock > 0 || S.assets.length || S.ex) assetYear(S, { inc: 0 });
     if (S.age < 6) return;
     S.cash = Math.round((S.cash + S.fam.inc * 0.004 * (S.age / 10)) / 1e3) * 1e3;
   };
   SY.maybeSibling = function (S) {
     const mom = S.rel.find(r => r.role === 'mother');
     const n = S.rel.filter(r => r.role === 'sib').length;
-    if (!mom || !mom.alive || mom.age > 42 || n >= 3) return;
+    if (!mom || !mom.alive || mom.age > 42 || n >= 3 || !S.rel.some(r => r.role === 'father' && r.alive)) return;
     const p = [0.17, 0.05, 0.015][n] * (S.age <= 7 ? 1 : 0.45);
     if (S.age >= 2 && chance(S, p)) {
       const sx = chance(S, SY.BOY) ? 'M' : 'F', r = person(S, 'sib', { n: S.me.n.split(' ')[0] + ' ' + SY.given(S, sx), sex: sx, age: 0, c: 65 });

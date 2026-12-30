@@ -145,7 +145,7 @@
     S.job = { k: b.k, o: b.o, e: b.e, lv: b.lv, ly: 0, gross: b.gross, y: 0, perf: 55, prov: b.prov, bon: b.k === 'soe' ? 2.2 : b.k === 'fdi' ? 1.5 : 1.1 };
     if (o.gig) { S.job.k = 'gig'; S.job.bon = 0; }
     if (b.prov !== S.me.p) { S.me.p = b.prov; }
-    if (S.me.p !== S.me.bp) S.fl.moved = 1;
+    if (S.me.p !== SY.homeP(S)) S.fl.moved = 1;
     S.hist.push({ k: S.job.k, o: b.o, e: b.e, a: S.age, z: null });
     const p = SY.payOf(S), s = law.payslip(p.p);
     S.st.joy = clamp(S.st.joy + 6);
@@ -176,16 +176,25 @@
     if (un) { S.si.un += Math.round(12 * yrs); S.si.unBase = un; }
   };
 
+  /* có việc mới, mở cơ sở, đi lính, đi nước ngoài hay nghỉ hưu thì không nhận; số tháng đóng được giữ lại */
+  function doleYear(S) {
+    const x = S.dole; if (!x) return; S.dole = null;
+    if (S.job || S.biz || S.jail || S.mil || S.abroad || S.ret || !x.d) return;
+    S.cash += x.d.total; S.si.un = 0; log(S, X('Bạn nhận {n} tháng trợ cấp thất nghiệp, tổng cộng {v}.', 'You receive {n} months of unemployment benefit, {v} in total.', { n: x.d.n, v: M(x.d.total) }), 'money', { k: 'dole', d: x.d });
+  }
+
   SY.workYear = function (S) {
-    const g = SY.G(S);
+    const g = SY.G(S); doleYear(S);
     /* công chức, sĩ quan không được điều hành doanh nghiệp */
     if (S.job && ['civil', 'army', 'police'].includes(S.job.k) && SY.allBiz(S).some(b => !b.off)) SY.leaveBiz(S);
     SY.bizYears(S, g);
     /* bảo hiểm xã hội tự nguyện: 22% mức thu nhập tự chọn, Nhà nước hỗ trợ 20% mức đóng tối thiểu, tối đa 10 năm */
-    if (S.fl.vsi && !S.job && !S.biz && !S.ret && !S.mil) {
+    if (S.fl.vsi && !S.job && !S.biz && !S.ret && !S.mil && !S.jail && !S.abroad) {
       const v = Math.round((S.fl.vsi * LAW.voluntary - ((S.fl.vsiY || 0) < 10 ? LAW.voluntaryMin * LAW.voluntary * LAW.voluntaryAid : 0)) * 12);
       S.cash -= v; S.tot.ins += v; S.fl.vsiY = (S.fl.vsiY || 0) + 1; SY.siAdd(S, S.fl.vsi, 1, 0);
     }
+    /* lương hưu vẫn được trả khi ở nước ngoài hay chấp hành án: Điều 75 Luật Bảo hiểm xã hội 2024 không nêu hai trường hợp này là căn cứ tạm dừng */
+    if (S.ret) { const v = S.ret.pen * 12; if (v) { S.cash += v; S.tot.pens += v; } }
     if (S.jail && S.jail.w) return SY.heldYear(S, g);
     if (S.jail) {
       if (--S.jail.left <= 0) { S.jail = null; g.fx({ joy: 12 }); S.d = null; log(S, ['Bạn chấp hành xong án phạt tù và trở về. Người nhà ra đón từ sáng sớm.', 'You finish your sentence and come home. Your family has been waiting since dawn.'], 'gov'); }
@@ -193,12 +202,11 @@
     }
     if (S.mil) return milYear(S, g);
     if (S.abroad) return S.abroad.st ? SY.osYear(S, g) : abroadYear(S, g);
-    if (S.ret) { const v = S.ret.pen * 12; if (v) { S.cash += v; S.tot.pens += v; } }
     if (S.age >= LAW.socialAge && !(S.ret && S.ret.pen >= LAW.socialPension)) {
       const v = LAW.socialPension * 12; S.cash += v; S.tot.pens += v;
       if (!S.fl.social) { S.fl.social = S.age; log(S, X('Đủ 75 tuổi và không có lương hưu, bạn được nhận trợ cấp hưu trí xã hội {v} một tháng.', 'At 75 with no pension, you start to receive the social pension of {v} a month.', { v: M(LAW.socialPension) }), 'money'); }
     }
-    const j = S.job; if (!j) { if (S.dole) S.dole = null; return; }
+    const j = S.job; if (!j) return;
     /* lương của năm vừa qua */
     const P = SY.payOf(S), y = law.payYear(P.p, P.bonus);
     S.cash += y.net; S.tot.gross += y.gross; S.tot.tax += y.tax; S.tot.ins += y.ins; S.lastPay = { y, a: S.age };
@@ -235,13 +243,15 @@
     const j = S.job; if (!j) return; SY.schLeave(S, why);
     /* từng giữ chức lãnh đạo: Thông tư 80/2021/TT-BQP đặt 12 tháng cho sĩ quan từ cấp lữ đoàn; trò chơi dùng cùng mức cho công an và công chức lãnh đạo (giả định) */
     if (j.post || ((j.k === 'army' || j.k === 'police') && j.cp >= 4)) S.fl.postEnd = S.age;
-    const h = S.hist[S.hist.length - 1]; if (h && h.z === null) h.z = S.age;
+    /* đóng dòng công việc gần nhất còn mở; dòng của cơ sở kinh doanh, sân khấu thì giữ nguyên */
+    for (let i = S.hist.length - 1; i >= 0; i--) { const h = S.hist[i]; if (h.z === null && !['hkd', 'cty', 'star', 'os', 'nt', 'abroad'].includes(h.k)) { h.z = S.age; break; } }
     S.job = null; S.lastJob = { k: j.k, o: j.o, a: S.age };
     if ((why === 'laid' || why === 'fired' || why === 'quit') && S.si.un >= 12 && !['civil', 'army', 'police'].includes(j.k)) {
       const d = law.dole(S.si.unBase || 0, S.si.un, SY.prov(S).zone);
       if (d.total > 0 && S.age < LAW.retire[S.me.sex]) {
-        S.cash += d.total; S.si.un = 0;
-        log(S, X('Trợ cấp thất nghiệp: {m} một tháng trong {n} tháng.', 'Unemployment benefit: {m} a month for {n} months.', { m: M(d.month), n: d.n }), 'money', { k: 'dole', d });
+        /* trả vào cuối năm, khi vẫn chưa có việc: doleYear */
+        S.dole = { a: S.age, d };
+        log(S, X('Bạn nộp hồ sơ trợ cấp thất nghiệp: {m} một tháng, tối đa {n} tháng, trong lúc chưa có việc mới.', 'You apply for unemployment benefit: {m} a month for up to {n} months while you are out of work.', { m: M(d.month), n: d.n }), 'money', { k: 'dole', d });
       }
     }
   };
@@ -278,8 +288,9 @@
     let dep = D.dep;
     if (dep) { if (g.can(dep)) g.pay(dep); else { SY.borrow(S, 'policy', dep, D.yrs); } }
     S.d = null;
-    if (S.job) SY.leaveJob(S, 'switch');
-    S.abroad = { c, left: D.yrs, y: 0, dep };
+    if (S.job) SY.leaveJob(S, 'switch'); SY.docStop(S); delete S.fl.retake;
+    if (S.edu.pg) { S.edu.pg = null; log(S, ['Bạn dừng việc học sau đại học để đi.', 'You stop your graduate studies to go.'], 'edu'); }
+    S.abroad = { c, left: D.yrs, y: 0, dep, mv: S.fl.moved ? 1 : 0 };
     S.hist.push({ k: 'abroad', c, a: S.age, z: null });
     log(S, X('Bạn sang {n} làm việc theo hợp đồng {y} năm, chi phí trước khi đi {f}{q}.', 'You leave for {n} on a {y}-year contract. Costs before departure: {f}{q}.', { n: D.t, y: D.yrs, f: M(D.fee), q: D.dep ? X(', ký quỹ hoặc tạm ứng {d}', ', plus a refundable {d}', { d: M(D.dep) }) : ['', ''] }), 'work');
     S.fl.moved = 1;
@@ -299,19 +310,31 @@
     g.fx({ joy: -4, hp: -1 }); S.d = null;
     log(S, X('Một năm ở {n}: bạn gửi về được {v}.', 'A year in {n}: you save and send home {v}.', { n: D.t, v: M(sv) }), 'work');
     if (a.left <= 0) {
-      const h = S.hist[S.hist.length - 1]; if (h && h.z === null) h.z = S.age;
       const back = (a.dep || 0) + D.bonus; S.cash += back;
-      S.abroad = null; S.fl.back = a.c; S.me.p = S.me.bp; S.fl.lang = a.c;
+      SY.endAbroad(S); S.fl.back = a.c; S.fl.lang = a.c;
       log(S, back ? X('Hết hợp đồng, bạn về nước và nhận {b} tiền hoàn ký quỹ hoặc hỗ trợ về nước.', 'The contract ends and you come home, with {b} back from your deposit or as a return bonus.', { b: M(back) }) : ['Hết hợp đồng, bạn về nước.', 'The contract ends and you come home.'], 'work');
       g.fx({ joy: 9, rep: 2 }); S.d = null;
     }
   }
 
+  /* về nước: ở lại đúng nơi mình sống trước khi đi */
+  SY.endAbroad = function (S) {
+    const a = S.abroad; S.abroad = null; S.yr.away = 1; if (a && a.mv !== undefined) S.fl.moved = a.mv;
+    for (let i = S.hist.length - 1; i >= 0; i--) if (S.hist[i].k === 'abroad' && S.hist[i].z === null) { S.hist[i].z = S.age; break; }
+  };
+
+  /* dừng mọi việc học: đi tù, bỏ trốn. Tuổi học phổ thông thì sau này học tiếp ở giáo dục thường xuyên */
+  SY.stopStudy = function (S) {
+    const e = S.edu; if (e.uni) { SY.stemBack(S); e.uni = null; e.lv = 'done'; } e.pg = null; if (e.voc) { e.voc = null; e.lv = S.age < 18 ? 'out' : 'done'; }
+    if (e.lv === 'high' || e.lv === 'sec') { e.back = e.lv === 'sec' ? 9 : 10; e.lv = 'out'; e.grade = 0; }
+    delete S.fl.retake; SY.docStop(S);
+  };
+
   /* ---------- prison ---------- */
   SY.jail = function (S, yrs, why) {
     const g = SY.G(S); S.fl.record = S.age;
     if (S.job) SY.leaveJob(S, 'jail'); SY.leaveBiz(S, 0.6);
-    if (S.edu.uni) { SY.stemBack(S); S.edu.uni = null; S.edu.lv = 'done'; } S.edu.pg = null; if (S.party) S.party = null; S.dep = null;
+    SY.stopStudy(S); S.fl.pris = S.age; if (S.party) S.party = null; S.dep = null;
     S.way = null; S.jail = { left: yrs, tot: yrs }; S.fl.con = S.age; delete S.fl.recEnd; S.fl.recN = yrs; g.fx({ joy: -30, rep: -25 });
     for (const r of S.rel) if (r.alive && ['spouse', 'partner', 'friend'].includes(r.role)) r.c = clamp(r.c - 15);
     return X('Tòa tuyên phạt bạn {n} năm tù vì {w}.', 'The court sentences you to {n} years in prison for {w}.', { n: yrs, w: why });
@@ -333,7 +356,8 @@
     } else log(S, ['Năm đầu trong quân ngũ: gấp chăn vuông, dậy 5 giờ, ăn cơm đúng 10 phút.', 'First year in the army: square blankets, up at five, meals in ten minutes.'], 'gov');
   }
   SY.enlist = function (S) {
-    if (S.job) SY.leaveJob(S, 'switch');
+    if (S.job) SY.leaveJob(S, 'switch'); SY.docStop(S);
+    if (S.edu.uni) { S.fl.reserve = S.edu.uni; S.edu.uni = null; S.edu.lv = 'done'; }
     S.mil = { y: 0 };
     log(S, ['Bạn lên đường nhập ngũ, thời hạn 24 tháng.', 'You report for 24 months of military service.'], 'gov');
   };

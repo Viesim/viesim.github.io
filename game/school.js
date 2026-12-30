@@ -41,6 +41,10 @@
   SY.REG = REG;
 
   /* ---------- school years ---------- */
+  /* còn đi học phổ thông */
+  SY.pupil = S => ['pri', 'sec', 'high'].includes(S.edu.lv);
+  SY.homeP = S => S.me.fp === undefined ? S.me.bp : S.me.fp;            // nơi gia đình sống; người nối đời còn nhỏ thì theo nhà hiện tại
+  const free = S => !S.job && !S.ret && !S.jail && !S.mil && !S.abroad;
   const titleOf = g => g >= 9 ? ['Học sinh Xuất sắc', 'Outstanding pupil'] : g >= 8 ? ['Học sinh Giỏi', 'Excellent pupil'] : g >= 6.5 ? ['học lực Khá', 'a good result'] : g >= 5 ? ['học lực Đạt', 'a pass'] : ['học lực Chưa đạt', 'a fail'];
   function yearMark(S) {
     const e = S.edu;
@@ -51,10 +55,11 @@
   }
   SY.schoolYear = function (S) {
     const e = S.edu, a = S.age, g = SY.G(S);
+    /* đang ở trong quân ngũ, trại giam hay nơi cai nghiện: việc học dừng lại, học sinh thì trễ thêm một năm */
+    if (S.mil || S.jail) { if (e.grade && ['pri', 'sec', 'high'].includes(e.lv) && a > 6) S.fl.lag = (S.fl.lag || 0) + 1; return; }
     if (e.uni) return uniYear(S, g);
     if (e.voc) return vocYear(S, g);
     if (e.pg) pgYear(S, g);
-    if (S.mil) return;
     if (a === 6) { e.lv = 'pri'; e.grade = 1; log(S, ['Bạn vào lớp 1, tập viết nét móc bằng mực tím.', 'You start grade 1 and practise hooks and loops in purple ink.'], 'edu'); return; }
     if (e.lv === 'none' || e.lv === 'out' || e.lv === 'done') return;
     if (a >= 7 && a <= 19 && e.grade) {
@@ -68,9 +73,9 @@
     if (at >= 7 && at <= 10) e.grade = at - 5;
     else if (at === 11) { e.lv = 'sec'; e.grade = 6; log(S, ['Bạn lên lớp 6, vào trường trung học cơ sở.', 'You move up to grade 6 at lower secondary school.'], 'edu'); }
     else if (at >= 12 && at <= 14) e.grade = at - 5;
-    else if (at === 15 && e.lv === 'sec') { e.grade = 9; SY.enqueue(S, 'm_lop10'); }
+    else if (at >= 15 && e.lv === 'sec') { e.grade = 9; SY.enqueue(S, 'm_lop10'); }
     else if ((at === 16 || at === 17) && e.lv === 'high') { e.grade = at - 5; if (at === 17) { SY.enqueue(S, 'm_monthi'); SY.enqueue(S, 'm_sotuyen'); } }
-    else if (at === 18 && e.lv === 'high') SY.examDay(S);
+    else if (at >= 18 && e.lv === 'high') SY.examDay(S);
   };
 
   /* ---------- the national graduation exam ---------- */
@@ -183,7 +188,7 @@
   function stuLiving(S) {
     const p = SY.prov(S);
     const b = p.big ? ECO.stuBudget[0] : p.city ? ECO.stuBudget[1] : ECO.stuBudget[2];
-    return Math.round(b * 12 * (S.me.p === S.me.bp && SY.G(S).parent() ? 0.4 : 1) * (S.fl.ktx ? 0.82 : 1));
+    return Math.round(b * 12 * (S.me.p === SY.homeP(S) && SY.G(S).parent() ? 0.4 : 1) * (S.fl.ktx ? 0.82 : 1));
   }
   /* phần học phí không phải đóng: học bổng, hoặc mức trường hỗ trợ mọi sinh viên */
   const schOf = u => Math.max(u.sch || 0, (SY.hol(SY.D.uni[u.u]) || { base: 0 }).base);
@@ -250,7 +255,7 @@
     log(S, X('Bạn tốt nghiệp {m}, {u}, loại {x} (GPA {g}).', 'You graduate in {m} from {u}: {x} (GPA {g}).', { m: [m.vi, m.en], u: [U.vi, U.en], x: xl, g: num(gp, 2) }), 'edu', { k: 'grad', u: u.u, m: u.m, gpa: gp, xl });
     if (gp >= 3.6) g.ach('thukhoa');
     if (SY.cadet(U, m)) SY.enqueue(S, 'm_lucluong', { k: m.f === 'police' ? 'police' : 'army' });
-    else { if (m.f === 'medicine') SY.enqueue(S, 'dr_nt'); if (!S.job) { SY.enqueue(S, 'aw_moi'); SY.enqueue(S, 'm_ratruong'); } }
+    else { if (m.f === 'medicine') SY.enqueue(S, 'dr_nt'); if (free(S)) { SY.enqueue(S, 'aw_moi'); SY.enqueue(S, 'm_ratruong'); } }
   }
   SY.prestige = (u, m) => m.c30 ? clamp((m.c30 - 15) / 14.5, 0, 1) : u.ty === 'private' ? 0.72 : 0.5;
 
@@ -268,7 +273,7 @@
       g.fx({ joy: 8, rep: 2 });
       log(S, X('Bạn tốt nghiệp {l} ngành {n}, {s}.', 'You earn a {l} in {n} from {s}.', { l: v.lv === 'tc' ? ['trung cấp', 'vocational certificate'] : ['cao đẳng', 'college diploma'], n: v.n, s: v.sn }), 'edu');
       if (v.lv === 'tc' && S.age < 18) S.edu.lv = 'out'; else S.edu.lv = 'done';
-      if (!S.job) SY.enqueue(S, 'm_ratruong');
+      if (free(S)) SY.enqueue(S, 'm_ratruong');
     }
   }
   function pgYear(S, g) {
@@ -287,7 +292,7 @@
       g.fx({ joy: 9, rep: p.lv === 'ts' ? 9 : 4 });
       log(S, X('Bạn bảo vệ thành công luận {k}. Từ nay trên danh thiếp có thêm chữ {t}.', 'You defend your {k}. Your card now says {t}.', { k: p.lv === 'ts' ? ['án tiến sĩ', 'doctoral thesis'] : ['văn thạc sĩ', "master's thesis"], t: p.lv === 'ts' ? ['TS.', 'Dr.'] : ['ThS.', 'MSc'] }), 'edu');
       if (p.lv === 'ts') g.ach('tiensi');
-      if (p.ft && !S.job) { SY.enqueue(S, 'aw_moi'); SY.enqueue(S, 'm_ratruong'); }
+      if (p.ft && free(S)) { SY.enqueue(S, 'aw_moi'); SY.enqueue(S, 'm_ratruong'); }
     }
   }
   SY.topDeg = S => { const o = { tc: 1, cd: 2, dh: 3, ths: 4, ts: 5 }; return S.edu.deg.slice().sort((a, b) => o[b.lv] - o[a.lv])[0] || null; };

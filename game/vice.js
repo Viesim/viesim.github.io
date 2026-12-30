@@ -10,7 +10,7 @@
   /* người nhà xa cách, sức khỏe xuống; tòa trừ tiếp tinh thần và uy tín */
   function shame(S, g, hp) {
     S.fl.drug = (S.fl.drug || 0) + 1; g.fx({ hp, iq: -4 });
-    for (const r of S.rel) if (r.alive && ['spouse', 'partner', 'child', 'mother', 'father', 'sibling', 'friend'].includes(r.role)) r.c = clamp(r.c - 12);
+    for (const r of S.rel) if (r.alive && ['spouse', 'partner', 'child', 'mother', 'father', 'sib', 'friend'].includes(r.role)) r.c = clamp(r.c - 12);
   }
   /* w: tỷ trọng từng khung. Bị bắt quả tang nên không có lựa chọn khai báo hay luật sư */
   function nab(S, g, k, w, scene) {
@@ -22,7 +22,7 @@
     if (S.fl.qlmt >= S.age || S.fl.duse) { const n = S.fl.duse = (S.fl.duse || 0) + 1; return nab(S, g, 'duse', n > 1 ? [0, 1] : [1], ['Công an ập vào khi bạn vừa dùng lại. Hồ sơ cũ vẫn nằm trên bàn.', 'The police walk in just as you use again. Your old file is still on the desk.']); }
     shame(S, g, -14); g.fx({ joy: -22, rep: -25 }); g.pay(2 * T); S.fl.qlmt = S.age + 1; SY.goWay(S, 'drug'); const j = !!S.job, p = !!S.party; if (j) SY.leaveJob(S, 'drug'); S.party = null;
     return join(['Công an ập vào sau bốn mươi phút. Xét nghiệm dương tính, bạn bị phạt 2 triệu và chịu quản lý một năm tại nơi ở.', 'The police walk in forty minutes later. You test positive, pay a 2m fine and are placed under local supervision for a year.'],
-      j ? p ? ['Bạn mất việc, bị khai trừ Đảng. Mẹ bạn nghe tin từ hàng xóm.', 'You lose your job and your Party membership. Your mother hears it from a neighbour.'] : ['Bạn mất việc trong tuần đó. Mẹ bạn nghe tin từ hàng xóm.', 'You lose your job that week. Your mother hears it from a neighbour.'] : ['Người nhà nghe tin từ hàng xóm.', 'Your family hears it from a neighbour.']);
+      j ? p ? ['Bạn mất việc, bị khai trừ Đảng. Người nhà nghe tin từ hàng xóm.', 'You lose your job and your Party membership. Your family hears it from a neighbour.'] : ['Bạn mất việc trong tuần đó. Người nhà nghe tin từ hàng xóm.', 'You lose your job that week. Your family hears it from a neighbour.'] : ['Người nhà nghe tin từ hàng xóm.', 'Your family hears it from a neighbour.']);
   };
   const D = (id, l, s, f) => SY.addSin({ id, cat: 'drug', l, s, f });
   D('d_dung', ['Dùng thử chất cấm', 'Try a banned drug'], ['Phạt tiền, mất việc, bị quản lý một năm. Dùng lại: tù 2 đến 5 năm', 'A fine, your job gone, a year of supervision. Again: 2 to 5 years in prison'], (S, g) => SY.drugUse(S, g));
@@ -48,5 +48,5 @@
   F('t_dogian', ['Mua đi bán lại đồ trộm cắp', 'Trade in stolen goods'], ['Phạt từ 20 triệu hoặc tù tới 15 năm', 'A fine from 20m, or up to 15 years'], (S, g) => { const v = g.ri(10, 120) * T; return steal(S, g, 'fence', v, Math.round(v * 0.3 / T) * T, 0.18, { hp: -3, joy: -8, iq: -2, rep: -8 }, ['Bạn lời {v}. Một chiếc điện thoại trong lô vẫn đổ chuông, màn hình hiện chữ "Mẹ".', 'You clear {v}. One phone in the batch keeps ringing, and the screen says "Mum".'], ['Lô hàng có thiết bị định vị. Nó dẫn công an tới đúng nhà bạn.', 'The batch has a tracker in it. It leads the police straight to your door.']); });
 
   /* hết năm quản lý mà không dùng lại */
-  SY.viceYear = function (S) { if (S.fl.qlmt < S.age && !S.jail) { delete S.fl.qlmt; S.d = null; log(S, ['Bạn hết thời gian bị quản lý vì chất cấm, không dùng lại lần nào.', 'Your year of supervision over banned drugs ends, and you have not used again.'], 'gov'); SY.G(S).fx({ joy: 5, hp: 4 }); S.d = null; } };
+  SY.viceYear = function (S) { if (S.fl.qlmt < S.age && (S.fl.duse || S.way && S.way.k === 'drug')) { delete S.fl.qlmt; return; } if (S.fl.qlmt < S.age && !S.jail) { delete S.fl.qlmt; S.d = null; log(S, ['Bạn hết thời gian bị quản lý vì chất cấm, không dùng lại lần nào.', 'Your year of supervision over banned drugs ends, and you have not used again.'], 'gov'); SY.G(S).fx({ joy: 5, hp: 4 }); S.d = null; } };
 })(globalThis.SY = globalThis.SY || {});

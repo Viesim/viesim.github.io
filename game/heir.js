@@ -130,7 +130,7 @@
     if (a < 11) { e.lv = 'pri'; e.grade = a - 5; return; }
     if (a < 15) { e.lv = 'sec'; e.grade = a - 5; return; }
     if (a === 15) { e.lv = 'sec'; e.grade = 9; SY.enqueue(N, 'm_lop10'); return; }
-    const P = SY.D.prov[N.me.bp], H = SY.D.high.filter(x => x.p === N.me.bp); e.ty = 'public';
+    const P = SY.D.prov[SY.homeP(N)], H = SY.D.high.filter(x => x.p === SY.homeP(N)); e.ty = 'public';
     if (H.length) { e.hs = SY.hsName(pick(N, H).n); } else e.hs = X('một trường THPT công lập ở {p}', 'a public high school in {p}', { p: [P.vi, P.en] });
     if (a < 18) { e.lv = 'high'; e.grade = a - 5; if (a === 17) SY.enqueue(N, 'm_monthi'); return; }
     e.subs = ['anh', 'su']; SY.sitExam(N); e.exam.y = N.year - (a - 18); e.exam.pass = true; e.exam.grad = Math.max(5, e.exam.grad); e.lv = 'done';
@@ -185,7 +185,7 @@
     SY.kinFix(S);
     const D = SY.D, r = h.r, kid = h.i === null, me = kid ? r : r.gc[h.i], E = SY.estate(S), bp = me.bp !== undefined ? me.bp : r.bp !== undefined && kid ? r.bp : S.me.p;
     const N = SY.create({ seed: Math.floor(rnd(S) * 2147483647), sex: h.sex, prov: bp, com: bp === S.me.bp ? S.me.com : undefined, name: h.n, q: group(S), old: (opt || {}).old });
-    const a = h.age, g = SY.G(N);
+    const a = h.age, g = SY.G(N); if (a < 18) N.me.p = N.me.fp = S.me.p;            // còn nhỏ thì vẫn ở nơi gia đình đang sống
     N.year = S.year; N.age = a; N.gen = (S.gen || 1) + (kid ? 1 : 2); N.line = (S.line || []).map(brief).concat(record(S, r, h.i));
     N.rel = []; N.pid = 0; N.log = [{ a, y: N.year, i: [] }];
     N.me.look = kid ? SY.relLook(S, r) : lookAs(S, me, 1);
@@ -224,7 +224,7 @@
       const tk = SY.heirTake(S, left, a); left = tk.left;
       for (const x of tk.l) {
         if (x.owe) { owe = x.owe; SY.borrow(N, 'biz', owe, 12); }
-        const z = JSON.parse(JSON.stringify(x.b)), run = !z.ls && a >= 18; N.hist.push({ k: z.k, b: z.i, a, z: null }); z.h = N.hist.length - 1; z.y = Math.max(1, z.y); z.own = x.own; z.val = x.val; delete z.by; delete z.sp; delete z.gu;
+        const z = JSON.parse(JSON.stringify(x.b)), run = !z.ls && a >= 18; N.hist.push({ k: z.k, b: z.i, a, z: null }); z.h = N.hist.length - 1; z.y = Math.max(1, z.y); z.own = x.own; z.val = x.val; delete z.by; delete z.sp; delete z.gu; delete z.yk;
         z.off = z.ls ? z.off || 0 : run ? 0 : 1; if (!z.ls && !run) z.gu = 1; if (z.off) N.hist[z.h].z = a;
         if (N.biz || z.off) (N.more = N.more || []).push(z); else N.biz = z; z.hr = 1; take.push(x.own < 0.9995 ? X('{n} (giữ {o}%)', '{n} ({o}% of it)', { n: SY.low(SY.bizName(z)), o: SY.num(x.own * 100) }) : SY.low(SY.bizName(z)));
       }

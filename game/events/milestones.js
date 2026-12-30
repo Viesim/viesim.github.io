@@ -17,13 +17,14 @@
 
     /* nghĩa vụ quân sự: nam 18 đến 25 tuổi, tới 27 nếu từng tạm hoãn vì đi học. Tỷ lệ gọi 4% một năm là thông số trò chơi */
     if (male && a >= 18 && a <= (S.fl.defer ? 27 : 25) && !S.mil && !arms && !S.fl.vet && !S.abroad && !S.jail) {
-      if (S.edu.uni || S.edu.voc) S.fl.defer = 1;
-      else if (S.st.hp > 45 && a > 18 && chance(S, 0.04)) SY.enqueue(S, 'm_nghiavu');
+      if (S.edu.uni || S.edu.voc || S.edu.pg && S.edu.pg.ft) S.fl.defer = 1;
+      else if (!SY.pupil(S) && !S.fl.retake && !SY.wanted(S) && S.st.hp > 45 && a > 18 && chance(S, 0.04)) SY.enqueue(S, 'm_nghiavu');
     }
     /* bác sĩ: 12 tháng thực hành rồi mới được thi cấp giấy phép */
     if (S.edu.deg.some(d => d.f === 'medicine') && !S.fl.lic) {
+      if (S.fl.pracNow && (S.jail || S.mil || S.abroad || S.job && !SY.isDocJob(S.job))) { S.fl.pracNow = 0; log(S, ['Bạn bỏ dở kỳ thực hành ở bệnh viện, chưa đủ 12 tháng.', 'You leave hospital practice before completing 12 months.'], 'work'); }
       if (S.fl.pracNow) { S.fl.pracNow = 0; S.fl.prac = 1; S.cash += 24e6; log(S, ['Bạn hoàn thành 12 tháng thực hành ở bệnh viện, đủ điều kiện dự kỳ kiểm tra cấp phép.', 'You finish 12 months of hospital practice and may now sit the licensing test.'], 'work'); }
-      if (S.fl.prac >= 1) SY.enqueue(S, 'm_chungchi');
+      if (S.fl.prac >= 1 && !S.jail && !S.mil && !S.abroad) SY.enqueue(S, 'm_chungchi');
     }
     /* Đảng: dự bị 12 tháng rồi mới chính thức */
     if (S.party && S.party.st === 'db' && a - S.party.a >= 1) {
@@ -32,13 +33,13 @@
     }
     /* bầu cử 5 năm một lần */
     if (S.dep && a - S.dep.a >= 5) { S.dep = null; log(S, ['Nhiệm kỳ đại biểu Quốc hội của bạn kết thúc.', 'Your term in the National Assembly ends.'], 'gov'); }
-    if (SY.electionYear(S) && a >= 18 && !S.abroad) {
+    if (SY.electionYear(S) && a >= 18 && !S.abroad && !S.jail && !SY.wanted(S)) {
       log(S, X('Ngày bầu cử nhiệm kỳ {y}, bạn cầm thẻ cử tri đi bỏ phiếu từ sáng sớm.', 'Election day for the {y} term: you take your voter card and vote early.', { y: S.year + '-' + (S.year + 5) }), 'gov');
       const lead = S.job && S.job.k === 'civil' && S.job.post ? SY.POST[S.job.post].o : 0;
       const p = a < 21 || a > 65 || S.fl.record ? 0 : lead >= 5 ? 0.85 : lead >= 3 ? 0.4 : S.st.rep >= 72 ? 0.1 : 0;
       if (chance(S, p)) SY.enqueue(S, 'm_ungcu', { w: lead >= 5 || (lead >= 4 && S.st.rep > 75) ? 'q' : lead >= 3 || S.st.rep > 88 ? 'p' : 'x' });
     }
-    if (S.fl.retake && a >= 19 && !S.edu.uni && !S.edu.voc && !S.mil) { S.fl.retake = 0; SY.examDay(S, 1); }
+    if (S.fl.retake && a >= 19 && !S.edu.uni && !S.edu.voc && !S.mil && !S.jail && !S.abroad && !SY.wanted(S)) { S.fl.retake = 0; SY.examDay(S, 1); }
     SY.turnYear(S, g);
     if (a >= LAW.retire[S.me.sex] && !S.ret && !S.job && !S.biz && !S.abroad) SY.retireCheck(S);
   };
@@ -59,12 +60,12 @@
   const share10 = P => P.vi === 'Hà Nội' ? 0.60 : P.big ? 0.78 : 0.85;
   const cut10 = s => 54 - (s < 0.7 ? 4 : s < 0.8 ? 11.5 : 16);
   const lg = (x, k) => 1 / (1 + Math.exp(-x / k));
-  SY.odds10 = (S, k, b) => k === 'gifted' ? clamp(lg(S.st.iq + (b || 0) - 76, 3.4), 0.01, 0.97) : clamp(lg(S.st.iq + (b || 0) - cut10(share10(SY.D.prov[S.me.bp])), 3.6), 0.03, 0.99);
+  SY.odds10 = (S, k, b) => k === 'gifted' ? clamp(lg(S.st.iq + (b || 0) - 76, 3.4), 0.01, 0.97) : clamp(lg(S.st.iq + (b || 0) - cut10(share10(SY.D.prov[SY.homeP(S)])), 3.6), 0.03, 0.99);
   const pct = p => Math.round(p * 100) + '%';
   function toHigh(S, ty, nm) { S.edu.lv = 'high'; S.edu.grade = 10; S.edu.ty = ty; S.edu.hs = nm; }
   E({ id: 'm_lop10', cat: 'edu', t: ['Sau lớp 9', 'After grade 9'],
     p: (S, g) => {
-      const D = SY.D, G = D.gif.filter(x => x.p === S.me.bp), H = D.high.filter(x => x.p === S.me.bp), P = D.prov[S.me.bp];
+      const D = SY.D, hp = SY.homeP(S), G = D.gif.filter(x => x.p === hp), H = D.high.filter(x => x.p === hp), P = D.prov[hp];
       const near = D.col.filter(c => P.reg === D.prov[c.p].reg), pool = near.length ? near : D.col, c = pick(S, pool), pr = pick(S, c.pr);
       return { G, g: G.length ? pick(S, G) : null, h: H.length ? pick(S, H).n : null, c: { n: c.n, en: c.en, v: pr[0], ve: pr[1], f: pr[2] } };
     },
@@ -73,11 +74,11 @@
       { l: (S, g, p) => p.G && p.G.length > 1 ? ['Thi trường chuyên', 'Try for a gifted school'] : ['Thi ' + p.g.n, 'Try for ' + p.g.en], s: S => X('Khả năng đỗ khoảng {p}, tùy lớp chuyên. Trượt vẫn còn trường công', 'About {p}, depending on the class; a public school is the fallback', { p: pct(SY.odds10(S, 'gifted')) }), if: (S, g, p) => !!p.g && S.st.iq > 58,
         f: (S, g, p) => SY.goGifted(S, p) },
       { l: ['Thi trường công lập', 'Sit for a public school'], s: S => X('Khả năng đỗ {p}', 'Chance {p}', { p: pct(SY.odds10(S, 'pub')) }), f: (S, g, p) => SY.ask10(S, 'pub', p) },
-      { l: ['Học trường tư', 'Go to a private school'], s: ['Học phí khoảng 36 triệu một năm (ước tính)', 'Fees about 36m a year (estimate)'], if: S => S.fam.q >= 3, f: (S, g) => { toHigh(S, 'private', ['trường THPT tư thục', 'a private high school']); S.fl.extra = 1; g.fx({ joy: 2 }); return ['Bạn vào lớp 10 trường tư. Bố mẹ xem lại sổ chi tiêu.', 'You start grade 10 at a private school. Your parents reopen the household accounts.']; } },
+      { l: ['Học trường tư', 'Go to a private school'], s: ['Học phí khoảng 36 triệu một năm (ước tính)', 'Fees about 36m a year (estimate)'], if: S => S.fam.q >= 3, f: (S, g) => { toHigh(S, 'private', ['trường THPT tư thục', 'a private high school']); S.fl.extra = 1; g.fx({ joy: 2 }); return ['Bạn vào lớp 10 trường tư. Cả nhà xem lại sổ chi tiêu.', 'You start grade 10 at a private school. The household accounts are reopened.']; } },
       { l: ['Học trung cấp nghề', 'Take a vocational course'], s: ['Tốt nghiệp THCS học trung cấp không phải đóng học phí', 'No tuition for lower-secondary graduates'], f: (S, g, p) => {
         S.edu.lv = 'voc'; S.edu.grade = 0; S.edu.voc = { lv: 'tc', y: 0, len: 3, t: 0, f: p.c.f, n: [p.c.v, p.c.ve], sn: [p.c.n, p.c.en] };
         return X('Bạn vào học {n} ở {s}, vừa học nghề vừa học văn hóa.', 'You enrol in {n} at {s}, learning a trade alongside school subjects.', { n: [p.c.v.toLowerCase(), p.c.ve.toLowerCase()], s: [p.c.n, p.c.en] }); } },
-      { l: ['Nghỉ học, đi làm', 'Leave school and work'], s: ['Từ 15 tuổi được ký hợp đồng lao động', 'You can sign a labour contract from 15'], f: (S, g) => { S.edu.lv = 'out'; S.edu.grade = 0; g.fx({ joy: -4 }); g.bond('mother', -5).bond('father', -5); return ['Bạn nghỉ học. Mẹ cất chồng vở vào thùng, không vứt.', 'You leave school. Your mother puts the notebooks in a box and does not throw them away.']; } }
+      { l: ['Nghỉ học, đi làm', 'Leave school and work'], s: ['Từ 15 tuổi được ký hợp đồng lao động', 'You can sign a labour contract from 15'], f: (S, g) => { S.edu.lv = 'out'; S.edu.grade = 0; g.fx({ joy: -4 }); g.bond('mother', -5).bond('father', -5); return ['Bạn nghỉ học. Người nhà cất chồng vở vào thùng, không vứt.', 'You leave school. Someone at home puts your notebooks in a box and does not throw them away.']; } }
     ] });
   /* kết quả thi lớp 10; b là phần cộng hoặc trừ của câu quyết định */
   SY.lop10 = function (S, g, k, p, b) {
@@ -91,7 +92,7 @@
   };
   function pub(S, g, p, pre, b) {
     if (g.chance(SY.odds10(S, 'pub', b))) {
-      toHigh(S, 'public', p.h ? SY.hsName(p.h) : X('một trường THPT công lập ở {p}', 'a public high school in {p}', { p: [SY.D.prov[S.me.bp].vi, SY.D.prov[S.me.bp].en] }));
+      toHigh(S, 'public', p.h ? SY.hsName(p.h) : X('một trường THPT công lập ở {p}', 'a public high school in {p}', { p: [SY.D.prov[SY.homeP(S)].vi, SY.D.prov[SY.homeP(S)].en] }));
       g.fx({ joy: 5 }); return X('{x}Bạn đỗ {s}.', '{x}You get into {s}.', { x: pre, s: S.edu.hs });
     }
     g.fx({ joy: -9 });
@@ -141,16 +142,17 @@
   }
   E({ id: 'm_truongnghe', cat: 'edu', t: ['Chọn trường cao đẳng', 'Choose a college'], d: ['Thời gian học ngắn, học phí nhẹ, ra trường có việc làm sớm hơn các bạn cùng lớp.', 'Shorter, cheaper, and you start earning before your classmates.'], p: collegeP,
     c: (S, g, p) => p.l.map(k => ({ l: [k.v + ', ' + k.n, k.ve + ', ' + k.en], s: X('{y} năm, học phí {t} một năm{e}', '{y} years, tuition {t} a year{e}', { y: k.len, t: M(k.t), e: k.te ? [' (ước tính)', ' (estimate)'] : ['', ''] }),
-      f: S => { S.edu.lv = 'voc'; S.edu.voc = { lv: 'cd', y: 0, len: k.len, t: k.t, f: k.f, n: [k.v, k.ve], sn: [k.n, k.en] }; if (k.p !== S.me.p) { S.me.p = k.p; S.fl.moved = 1; } if (S.job) SY.leaveJob(S, 'switch'); return X('Bạn nhập học ngành {n}, {s}.', 'You enrol in {n} at {s}.', { n: [k.v, k.ve], s: [k.n, k.en] }); } }))
+      f: S => { delete S.fl.retake; S.edu.lv = 'voc'; S.edu.voc = { lv: 'cd', y: 0, len: k.len, t: k.t, f: k.f, n: [k.v, k.ve], sn: [k.n, k.en] }; if (k.p !== S.me.p) { S.me.p = k.p; S.fl.moved = 1; } if (S.job) SY.leaveJob(S, 'switch'); return X('Bạn nhập học ngành {n}, {s}.', 'You enrol in {n} at {s}.', { n: [k.v, k.ve], s: [k.n, k.en] }); } }))
       .concat([{ l: ['Thôi, để sau', 'Not now'], f: () => ['Bạn cất tờ rơi tuyển sinh vào ngăn kéo.', 'You put the brochures in a drawer.'] }]) });
   const retake = { l: ['Ôn thi lại năm sau', 'Study and retake next year'], s: ['Mất một năm, điểm thường khá hơn', 'Costs a year, scores usually improve'], f: (S, g) => { S.fl.retake = 1; S.fl.prep = Math.min(0.5, (S.fl.prep || 0) + 0.18); S.st.iq = clamp(S.st.iq + 1.5); g.fx({ joy: -4 }); return ['Bạn dán thời khóa biểu ôn thi lên tường. Mọi người hỏi thăm rất nhẹ nhàng.', 'You tape a revision timetable to the wall. Everyone asks about it very gently.']; } };
-  const goWork = { l: ['Đi làm luôn', 'Start working'], s: ['Xem bảng tuyển dụng ở mục Học và việc', 'See the job board under School and work'], f: (S, g) => { S.edu.lv = 'done'; const r = SY.autoJob(S); return r || ['Bạn bắt đầu tìm việc.', 'You start looking for work.']; } };
+  const busy = S => !!(S.job || S.biz || S.ret), keepWork = { l: ['Tiếp tục cuộc sống hiện tại', 'Carry on as you were'], if: busy, f: S => { S.edu.lv = 'done'; return ['Bạn cất phiếu báo điểm vào ngăn kéo. Sáng mai vẫn dậy đúng giờ cũ.', 'You put the results slip in a drawer. Tomorrow you still get up at the usual time.']; } };
+  const goWork = { l: ['Đi làm luôn', 'Start working'], if: S => !busy(S), s: ['Xem bảng tuyển dụng ở mục Học và việc', 'See the job board under School and work'], f: (S, g) => { S.edu.lv = 'done'; const r = SY.autoJob(S); return r || ['Bạn bắt đầu tìm việc.', 'You start looking for work.']; } };
   E({ id: 'm_truotdh', cat: 'edu', t: (S, g, p) => p.no ? ['Không đăng ký đại học', 'No university application'] : ['Trượt đại học', 'No university place'], d: ['Bạn bè chia nhau đi mua vali. Bạn cần một kế hoạch khác.', 'Your friends are shopping for suitcases. You need another plan.'],
-    c: [{ l: ['Học cao đẳng', 'Go to college'], f: S => { S.q.unshift({ id: 'm_truongnghe', p: collegeP(S, SY.G(S)) }); return null; } }, retake, goWork] });
-  E({ id: 'm_truottn', cat: 'edu', t: ['Trượt tốt nghiệp', 'You fail the graduation exam'], d: ['Điểm xét tốt nghiệp dưới 5 hoặc có môn bị điểm liệt. Hồ sơ của bạn dừng ở "đã học hết lớp 12".', 'Your graduation score is under 5, or one paper was at the disqualifying minimum. Your form stops at "completed grade 12".'], c: [retake, goWork] });
+    c: [{ l: ['Học cao đẳng', 'Go to college'], f: S => { S.q.unshift({ id: 'm_truongnghe', p: collegeP(S, SY.G(S)) }); return null; } }, retake, goWork, keepWork] });
+  E({ id: 'm_truottn', cat: 'edu', t: ['Trượt tốt nghiệp', 'You fail the graduation exam'], d: ['Điểm xét tốt nghiệp dưới 5 hoặc có môn bị điểm liệt. Hồ sơ của bạn dừng ở "đã học hết lớp 12".', 'Your graduation score is under 5, or one paper was at the disqualifying minimum. Your form stops at "completed grade 12".'], c: [retake, goWork, keepWork] });
 
   /* ---------- paying for university ---------- */
-  E({ id: 'm_vay', cat: 'money', t: ['Tiền đâu đi học?', 'How to pay for it?'],
+  E({ id: 'm_vay', cat: 'money', when: S => !!S.edu.uni, t: ['Tiền đâu đi học?', 'How to pay for it?'],
     d: (S, g, p) => X(p.st ? 'Một năm học và ăn ở hết khoảng {n}. Gia đình lo được chừng {c}, học bổng STEM thêm {s}.' : 'Một năm học và ăn ở hết khoảng {n}. Gia đình lo được chừng {c}.', p.st ? 'A year of tuition and living costs about {n}. Your family can cover about {c}, and the STEM scholarship adds {s}.' : 'A year of tuition and living costs about {n}. Your family can cover about {c}.', { n: M(p.need), c: M(p.cap), s: M(p.st || 0) }),
     law: (S) => { const u = S.edu.uni; return u && STEM.includes(SY.D.uni[u.u].maj[u.m].f) ? ['Quyết định 29/2025/QĐ-TTg: sinh viên STEM vay toàn bộ học phí và tối đa 5 triệu đồng một tháng sinh hoạt phí, lãi 4,8% một năm.', 'Decision 29/2025: STEM students may borrow full tuition plus up to 5m a month for living costs at 4.8% a year.'] : null; },
     c: [
@@ -159,7 +161,7 @@
       { l: ['Đi làm thêm', 'Work part time'], s: ['12 giờ một tuần, điểm có thể giảm', '12 hours a week; grades may slip'], f: S => { S.edu.uni.pt = 1; return ['Bạn nhận việc chạy bàn buổi tối.', 'You take evening shifts waiting tables.']; } },
       { l: ['Làm thêm thật nhiều', 'Work a lot'], s: ['22 giờ một tuần', '22 hours a week'], f: (S, g) => { S.edu.uni.pt = 2; g.fx({ hp: -3 }); return ['Ban ngày bạn là sinh viên, ban đêm là nhân viên cửa hàng tiện lợi.', 'Student by day, convenience store clerk by night.']; } }
     ] });
-  E({ id: 'm_thieutien', cat: 'money', t: ['Hết tiền giữa kỳ', 'Out of money mid-term'], d: ['Hai kỳ liền bạn ăn mì tôm từ ngày 20. Phòng tài vụ gửi email nhắc học phí.', 'Two terms in a row you live on instant noodles from the 20th. The finance office emails about tuition.'],
+  E({ id: 'm_thieutien', cat: 'money', when: S => !!S.edu.uni, t: ['Hết tiền giữa kỳ', 'Out of money mid-term'], d: ['Hai kỳ liền bạn ăn mì tôm từ ngày 20. Phòng tài vụ gửi email nhắc học phí.', 'Two terms in a row you live on instant noodles from the 20th. The finance office emails about tuition.'],
     c: [
       { l: ['Vay vốn sinh viên', 'Take a student loan'], s: ['Lãi 6,6% một năm', '6.6% a year'], f: S => { if (S.edu.uni) S.edu.uni.loan = 'stu'; return ['Bạn làm hồ sơ vay vốn sinh viên.', 'You apply for a student loan.']; } },
       { l: ['Tăng giờ làm thêm', 'Take more shifts'], f: (S, g) => { if (S.edu.uni) S.edu.uni.pt = Math.min(2, S.edu.uni.pt + 1); g.fx({ joy: -3 }); return ['Bạn xin thêm ca. Quản lý mừng ra mặt.', 'You ask for more shifts. The manager is delighted.']; } },
@@ -184,7 +186,7 @@
     ] });
   E({ id: 'm_lucluong', cat: 'gov', t: ['Phân công công tác', 'Your first posting'], d: (S, g, p) => p.k === 'police' ? ['Bạn tốt nghiệp trường công an. Đơn vị hỏi nguyện vọng nơi công tác.', 'You graduate from the police academy. The unit asks where you would like to serve.'] : ['Bạn tốt nghiệp trường quân đội. Đơn vị hỏi nguyện vọng nơi công tác.', 'You graduate from the military academy. The unit asks where you would like to serve.'],
     c: [
-      { l: ['Xin về gần nhà', 'Ask to be near home'], f: (S, g, p) => { S.me.p = S.me.bp; SY.joinArms(S, p.k); g.bond('mother', 6); return null; } },
+      { l: ['Xin về gần nhà', 'Ask to be near home'], f: (S, g, p) => { S.me.p = SY.homeP(S); SY.joinArms(S, p.k); g.bond('mother', 6); return null; } },
       { l: ['Nhận nơi khó khăn', 'Volunteer for a hard posting'], s: ['Uy tín tăng, xa nhà', 'Better standing, far from home'], f: (S, g, p) => { const far = SY.D.prov.map((x, i) => i).filter(i => !SY.D.prov[i].city); S.me.p = pick(S, far); S.fl.moved = 1; SY.joinArms(S, p.k); g.fx({ rep: 6, joy: -3 }).perf(8); return X('Bạn nhận công tác ở {p}.', 'You are posted to {p}.', { p: [SY.prov(S).vi, SY.prov(S).en] }); } }
     ] });
   E({ id: 'm_chungchi', cat: 'work', t: ['Kỳ kiểm tra cấp phép hành nghề', 'Medical licensing test'], d: ['Đủ 12 tháng thực hành, bạn được dự kỳ kiểm tra đánh giá năng lực. Đỗ mới được tự mình khám bệnh, kê đơn.', 'With 12 months of practice done you may sit the national competency test. Only then can you treat patients on your own.'],
@@ -201,7 +203,7 @@
   }
 
   /* ---------- military service ---------- */
-  E({ id: 'm_nghiavu', cat: 'gov', t: ['Lệnh gọi nhập ngũ', 'Call-up papers'], d: ['Bạn khám sức khỏe đạt và nhận lệnh gọi nhập ngũ, 24 tháng. Cả xóm đã biết trước bạn.', 'You pass the medical and receive call-up papers for 24 months. The whole street knew before you did.'],
+  E({ id: 'm_nghiavu', cat: 'gov', when: S => !S.mil && !S.jail && !S.abroad && !S.edu.uni && !S.edu.voc && !(S.edu.pg && S.edu.pg.ft), t: ['Lệnh gọi nhập ngũ', 'Call-up papers'], d: ['Bạn khám sức khỏe đạt và nhận lệnh gọi nhập ngũ, 24 tháng. Cả xóm đã biết trước bạn.', 'You pass the medical and receive call-up papers for 24 months. The whole street knew before you did.'],
     law: ['Nam từ 18 đến hết 25 tuổi, tới hết 27 tuổi nếu từng tạm hoãn vì học đại học, cao đẳng. Không chấp hành lệnh gọi bị phạt tới 75 triệu đồng.', 'Men aged 18 to 25, or 27 if deferred for university or college. Refusing the call-up brings a fine of up to 75m.'],
     c: [
       { l: ['Lên đường', 'Report for duty'], s: ['24 tháng, xuất ngũ nhận khoảng 25,3 triệu', '24 months; about 25.3m on discharge'], f: S => { SY.enlist(S); return null; } },

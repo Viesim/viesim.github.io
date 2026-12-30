@@ -5,7 +5,7 @@ const year = S => { S.age++; S.year++; S.yr = {}; S.q = []; S.log.push({ a: S.ag
 const all = [...SY.BIZ.map(t => ['hkd', t.id]), ...SY.CO.map(t => ['cty', t.id])];
 test('every business has a product, a price and a cost share', () => { for (const [, id] of all) { const p = SY.PRD[id]; assert.ok(p && p[0][1] && p[1] > 0 && p[2] >= 0.1 && p[2] <= 0.75, id); } eq(SY.BIZ[14].id, 'daythem'); eq(SY.CO[11].id, 'luyenthi'); });
 test('left alone, a business earns its usual margin; the usual price is the best one in a normal year', () => {
-  for (const [k, id] of all) { const [S, b] = mk(k, id), s = SY.sales(b, 0.2, b.pd); assert.ok(Math.abs(s.pro - 0.2) < 0.005 && Math.abs(s.rev - 1) < 0.005, id + ' ' + s.pro); for (const px of [70, 85, 115, 140]) assert.ok(SY.sales(b, 0.2, { ...b.pd, px }).pro <= s.pro + 1e-9, id + ' at ' + px); eq(SY.prodBest(S, b), 100); }
+  for (const [k, id] of all) { const [S, b] = mk(k, id), s = SY.sales(b, 0.2, b.pd); assert.ok(Math.abs(s.pro - 0.2) < 0.005 && Math.abs(s.rev - 1) < 0.005, id + ' ' + s.pro); for (const px of [70, 85, 115, 140]) assert.ok(SY.sales(b, 0.2, { ...b.pd, px }).pro <= s.pro + 1e-9, id + ' at ' + px); if (!SY.bizT(b).sct) eq(SY.prodBest(S, b), 100); else assert.ok(SY.prodBest(S, b) >= 100, 'excise is paid on sales, so a higher price can pay'); }
 });
 test('good choices help and are bounded; bad ones hurt', () => {
   for (const [k, id] of all) { const [S, b] = mk(k, id); b.mt.d = 1.15; b.mt.ta = 0.8; let best = -9; for (const i of [0, 1, 2, 3]) for (let px = 60; px <= 180; px += 5) for (const m of [0, 1, 2]) best = Math.max(best, SY.sales(b, 0.2, { in: i, px, out: 0, mk: m, ch: 0 }).pro); const d = SY.sales(b, 0.2, b.pd).pro; assert.ok(best >= d && best < d + 0.16, id + ' ' + d + ' ' + best); }

@@ -65,6 +65,7 @@
     let k = 0; while (S.cash < 0 && k++ < 30) { const i = S.assets.map((a, j) => [a.v, j]).filter(x => { const s = SY.saleOf(S, x[1]); return s && !s.off; }).sort((a, b) => a[0] - b[0]).map(x => x[1])[0]; if (i === undefined || !SY.sell(S, i)) break; }
     const paid = full + Math.min(0, S.cash); S.cash = Math.max(0, S.cash); return paid;
   }
+  SY.wanted = S => !!S.sin && S.sin.run !== undefined;
   const lose = S => { if (S.job) SY.leaveJob(S, 'jail'); if (S.party) S.party = null; S.dep = null; };
   function clear(S, ks) { S.sin.l = S.sin.l.filter(c => !ks.includes(c.k)); delete S.sin.run; delete S.sin.k; }
 
@@ -80,7 +81,7 @@
       const th = l.some(c => c.k === 'steal'), pay = seize(S, Math.max(th ? 2 * T : 0, Math.round(due * (l.some(c => c.k === 'tax') ? 2.2 : 1.3)))); if (th) S.fl.xptc = S.age; clear(S, ks); if (state) SY.discipline(S, 3); g.fx({ rep: -6, joy: -8 });
       return X('Chưa tới mức xử lý hình sự. Bạn nộp lại tiền và chịu phạt, tổng cộng {v}.', 'It falls short of a criminal case. Repayment and fines come to {v}.', { v: M(pay) });
     }
-    const old = !!(S.fl.con || S.fl.record), rich = Math.max(0, SY.netWorth(S)), frac = due ? Math.min(1, rich / due) : 1;
+    const old = S.fl.record !== undefined, rich = Math.max(0, SY.netWorth(S)), frac = due ? Math.min(1, rich / due) : 1;
     let yrs = 0, life = false, fine = 0, extra = 0, canFine = soft && frac >= 0.75 && !old;
     for (const c of hot) {
       const q = C[c.k], i = tc(c), b = q.b[i], pos = clamp(POS[mode] + (old ? 0.25 : 0) + (frac < 0.75 ? 0.25 : 0) + SY.rnd(S) * 0.15, 0, 1);
@@ -102,7 +103,7 @@
     return join(life ? X('Tòa tuyên phạt bạn tù chung thân về tội {w}.', 'The court sentences you to life in prison for {w}.', { w }) : t, pay(owe(extra)));
   };
   SY.runAway = function (S, ks) {
-    const g = SY.G(S), b = box(S); if (S.job) SY.leaveJob(S, 'jail'); SY.leaveBiz(S, 0.6); if (S.party) S.party = null; b.run = S.age; b.k = ks; g.fx({ joy: -16, rep: -15, hp: -3 });
+    const g = SY.G(S), b = box(S); if (S.job) SY.leaveJob(S, 'jail'); SY.leaveBiz(S, 0.6); SY.stopStudy(S); S.dep = null; if (S.party) S.party = null; b.run = S.age; b.k = ks; g.fx({ joy: -16, rep: -15, hp: -3 });
     for (const r of S.rel) if (r.alive && ['spouse', 'partner', 'child', 'mother', 'father'].includes(r.role)) r.c = clamp(r.c - 12);
     return ['Bạn đi trong đêm với một ba lô. Sáng hôm sau, lệnh truy nã có ảnh bạn, tấm ảnh thẻ xấu nhất.', 'You leave at night with one rucksack. By morning there is a wanted notice with your picture, the worst ID photo you ever took.'];
   };

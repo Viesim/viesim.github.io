@@ -80,18 +80,25 @@
   };
   SY.divorce = function (S, by) {
     const g = SY.G(S), sp = g.spouse; if (!sp) return;
-    const half = v => Math.round(v / 2);
+    const half = v => Math.round(v / 2); let owe = 0; const kept = [];
+    if (S.abroad) delete S.abroad.fam; S.fl.trying = 0;
     if (sp.reg !== false) {
       S.cash = S.cash > 0 ? half(S.cash) : S.cash;
       for (const k of ['dep', 'stock', 'gold']) S.inv[k] = half(S.inv[k]); SY.halveShares(S);
       const hs = S.assets.filter(SY.isProp);
       if (hs.length) { const debt = S.loans.filter(l => l.k === 'home' || l.k === 'noxh').reduce((s, l) => s + l.bal, 0); S.cash += half(hs.reduce((s, h) => s + h.v, 0) - debt); S.assets = S.assets.filter(a => !SY.isProp(a)); S.loans = S.loans.filter(l => l.k !== 'home' && l.k !== 'noxh'); }
+      /* cơ sở kinh doanh và xe: bạn giữ, trả cho người kia một nửa. Cơ sở được thừa kế là tài sản riêng; trung tâm do người kia điều hành thì tutor.js chia. Trả bằng tiền, rồi phần vốn, thiếu thì nợ 10 năm: thông số trò chơi */
+      const bz = SY.allBiz(S).filter(b => !b.hr && b.sp === undefined && b.val > 0), V = bz.reduce((s, b) => s + b.val, 0) + S.assets.reduce((s, a) => s + a.v, 0) - S.loans.filter(l => ['biz', 'car', 'cons'].includes(l.k)).reduce((s, l) => s + l.bal, 0);
+      owe = Math.max(0, half(V)); let left = owe;
+      for (const f of [() => { const t = Math.min(left, Math.max(0, S.cash)); S.cash -= t; return t; }, () => { const t = Math.min(left, S.inv.dep); S.inv.dep -= t; return t; }]) left -= f();
+      for (const b of bz) if (left > 1e6 && SY.isCo(b) && b.own > 0.2) { const t = Math.min(left, b.val * (1 - 0.2 / b.own)), k = 1 - t / b.val; b.own = Math.round(b.own * k * 1000) / 1000; b.val = Math.round(b.val * k); left -= t; kept.push(b); }
+      if (left > 1e6) SY.borrow(S, 'biz', left, 10);
     }
     sp.role = 'ex'; sp.c = 15; S.fl.divorced = S.age;
     const minors = g.kids.filter(c => c.age < 18);
     if (minors.length) S.fl.alimony = minors.length;
     g.fx({ joy: by === 'me' ? -10 : -20, rep: -2 }); S.d = null;
-    log(S, X('Bạn và {n} ly hôn. Tài sản chung chia đôi về nguyên tắc.{k}', 'You and {n} divorce. Joint property is split in half as a rule.{k}', { n: sp.n, k: minors.length ? [' Hai người thỏa thuận việc nuôi con và cấp dưỡng.', ' You agree on custody and child support.'] : ['', ''] }), 'love');
+    log(S, X('Bạn và {n} ly hôn. Tài sản chung chia đôi về nguyên tắc.{b}{k}', 'You and {n} divorce. Joint property is split in half as a rule.{b}{k}', { n: sp.n, b: owe > 1e6 ? X(' Bạn giữ {w} và trả cho người kia {v}{o}.', ' You keep the {w} and pay your ex {v}{o}.', { w: SY.allBiz(S).some(b => !b.hr && b.sp === undefined && b.val > 0) ? ['cơ sở kinh doanh, xe cộ', 'business and vehicles'] : ['xe cộ', 'vehicles'], v: M(owe), o: kept.length ? X(', một phần bằng cổ phần: bạn còn giữ {p}% {c}', ', partly in shares: you still own {p}% of the {c}', { p: Math.round(kept[0].own * 100), c: SY.low(SY.bizName(kept[0])) }) : ['', ''] }) : ['', ''], k: minors.length ? [' Hai người thỏa thuận việc nuôi con và cấp dưỡng.', ' You agree on custody and child support.'] : ['', ''] }), 'love');
   };
 
   SY.familyYear = function (S) {
@@ -118,23 +125,30 @@
       }
     }
     if (S.fl.alimony) {
-      const n = g.kids.filter(c => c.age < 18).length;
-      if (!n) S.fl.alimony = 0; else S.cash -= Math.round(LAW.minWage[SY.prov(S).zone - 1] * 0.75 * 12 * n * 0.5);
+      /* tối thiểu bằng nửa lương tối thiểu vùng cho mỗi con mỗi tháng */
+      const n = g.kids.filter(c => SY.supKid(S, c)).length;
+      if (!n) S.fl.alimony = 0; else S.cash -= Math.round(LAW.minWage[SY.prov(S).zone - 1] * 0.5 * 12 * n);
     }
     const sp = g.spouse;
     if (sp && sp.c < 22 && chance(S, 0.35)) SY.enqueue(S, 'm_lydi');
     const pa = g.rel('partner');
     if (pa && pa.c < 28 && chance(S, 0.5)) { pa.role = 'ex'; log(S, X('{n} nói lời chia tay.', '{n} breaks up with you.', { n: pa.n }), 'love'); g.fx({ joy: -11 }); S.d = null; }
-    if (S.fl.trying && sp && sp.sex !== S.me.sex && !S.fl.preg) {
+    if (S.fl.trying && (S.me.sex === 'F' ? S.age : sp ? sp.age : 0) >= 50) { S.fl.trying = 0; log(S, ['Hai vợ chồng thôi chờ thêm con. Cái nôi trong kho được lau sạch rồi cho hàng xóm.', 'You stop waiting for another child. The cot in the storeroom is wiped clean and given to the neighbours.'], 'love'); }
+    if (S.fl.trying && sp && sp.sex !== S.me.sex && !S.fl.preg && !SY.apart(S)) {
       const f = S.me.sex === 'F' ? S.age : sp.age;
       if (chance(S, f < 30 ? 0.72 : f < 35 ? 0.58 : f < 40 ? 0.36 : f < 44 ? 0.12 : 0.01)) { S.fl.preg = 1; S.fl.trying = 0; log(S, S.me.sex === 'F' ? ['Que thử hai vạch. Bạn có thai.', 'Two lines on the test. You are pregnant.'] : X('Que thử hai vạch. {n} có thai.', 'Two lines on the test. {n} is pregnant.', { n: short(sp.n) }), 'love'); }
     }
   };
 
+  /* không ở cùng vợ hoặc chồng */
+  SY.apart = S => !!(S.jail || S.mil || SY.wanted(S) || S.abroad && !S.abroad.fam);
+
   /* ---------- what you can do with each person ---------- */
   SY.relActs = function (S, r) {
     const a = [], y = S.yr, done = k => !!y['r' + r.id + k], adult = S.age >= 18;
-    const add = (id, l, s, off) => a.push({ id, l, s, off: off || done(id) });
+    /* đang xa nhà, trong trại, trong quân ngũ hay đang trốn thì có việc không làm được */
+    const no = SY.wanted(S) || S.jail ? ['trip', 'baby', 'date', 'teach', 'wed'] : S.mil ? ['trip', 'baby', 'date', 'teach'] : SY.apart(S) ? ['trip', 'baby', 'teach'] : [], far = ['Không làm được lúc này', 'Not possible right now'];
+    const add = (id, l, s, off) => { const b = no.includes(id) && !(id === 'baby' && S.fl.trying); a.push({ id, l, s: b ? far : s, off: b || off || done(id) }); };
     if (r.role === 'ex') return a;
     add('time', ['Dành thời gian', 'Spend time together'], ['Gần gũi hơn', 'Grow closer']);
     if (S.age >= 8) add('gift', ['Tặng quà', 'Give a gift'], M(giftCost(S)), S.cash < giftCost(S));
@@ -150,7 +164,7 @@
     }
     if (r.role === 'spouse') {
       add('trip', ['Đi chơi xa cùng nhau', 'Take a trip together'], M(12e6), S.cash < 12e6);
-      if (r.sex !== S.me.sex && !S.fl.preg) add('baby', S.fl.trying ? ['Thôi chưa sinh con', 'Stop trying for a child'] : ['Muốn có con', 'Try for a child'], ['Luật không còn giới hạn số con', 'The law no longer limits the number of children'], (S.me.sex === 'F' ? S.age : r.age) > 47);
+      if (r.sex !== S.me.sex && !S.fl.preg) add('baby', S.fl.trying ? ['Thôi chưa sinh con', 'Stop trying for a child'] : ['Muốn có con', 'Try for a child'], ['Luật không còn giới hạn số con', 'The law no longer limits the number of children'], !S.fl.trying && (S.me.sex === 'F' ? S.age : r.age) >= 50);
       add('split', ['Ly hôn', 'Divorce'], ['Tài sản chung chia theo luật', 'Joint property is divided by law']);
     }
     if (r.role === 'child' && r.age >= 5 && r.age < 18) add('teach', ['Kèm con học', 'Help with homework'], null);

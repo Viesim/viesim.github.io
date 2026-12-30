@@ -64,10 +64,10 @@
   SY.OSAGE = { dh: 40, all: 60 };
   SY.osLevels = function (S) {
     const e = S.edu, l = [], best = e.deg.filter(d => d.lv === 'dh').reduce((a, d) => Math.max(a, d.gpa || 0), 0);
-    if (S.jail || S.mil || S.abroad || SY.inResidency(S) || SY.wayOut(S) || S.fl.con || S.age > SY.OSAGE.all || SY.isCadet(S)) return l;
+    if (S.jail || S.mil || S.abroad || SY.inResidency(S) || SY.wayOut(S) || SY.wanted(S) || S.fl.con || S.age > SY.OSAGE.all || SY.isCadet(S)) return l;
     if (!SY.hasDeg(S, 'dh') && S.age <= SY.OSAGE.dh && ((e.lv === 'high' && e.grade === 12) || (e.exam && e.exam.pass && !e.voc && !(e.uni && e.uni.y > 0)))) l.push('dh');
-    if (SY.hasDeg(S, 'dh') && !SY.hasDeg(S, 'ths') && !e.uni && !e.pg) l.push('ths');
-    if ((SY.hasDeg(S, 'ths') || best >= 3.4) && !SY.hasDeg(S, 'ts') && !e.uni && !e.pg) l.push('ts');
+    if (SY.hasDeg(S, 'dh') && !SY.hasDeg(S, 'ths') && !e.uni && !e.voc && !e.pg) l.push('ths');
+    if ((SY.hasDeg(S, 'ths') || best >= 3.4) && !SY.hasDeg(S, 'ts') && !e.uni && !e.voc && !e.pg) l.push('ts');
     return l;
   };
   SY.OSLV = { dh: ['Cử nhân', "Bachelor's"], ths: ['Thạc sĩ', "Master's"], ts: ['Tiến sĩ', 'Doctorate'] };
@@ -154,18 +154,18 @@
     if (me !== undefined) S.fl.osme = me ? 1 : 0;
     if (!o || SY.osGoOff(S, o)) return null;
     const s = U[o.sc], C = SY.OSC[s.c]; if (S.job) SY.leaveJob(S, 'switch'); if (S.star && S.star.ft) SY.starPart(S, 1);
-    S.edu.uni = null; if (S.edu.lv !== 'done') S.edu.lv = 'done';
+    S.edu.uni = null; S.edu.voc = null; S.edu.pg = null; SY.docStop(S); if (S.edu.lv !== 'done') S.edu.lv = 'done';
     S.abroad = { st: 1, sc: o.sc, ct: s.c, lv: o.lv, f: o.f, y: 0, len: SY.osLen(s, o.lv), gs: [], sch: o.sch || 0, gov: o.gov || 0, pt: 0, short: 0, me: SY.osMe(S) };
     S.hist.push({ k: 'os', sc: o.sc, lv: o.lv, a: S.age, z: null }); S.abroad.h = S.hist.length - 1; S.fl.os = []; S.fl.osn = (S.fl.osn || 0) + 1; delete S.fl.retake;
-    const t = X('Bạn lên máy bay sang {c}, học {l} ở {n}. Vali 23 ký, trong đó 9 ký là đồ ăn mẹ nhét vào.', 'You fly to {c} for your {l} at {n}. The suitcase weighs 23 kg, nine of them food your mother packed.', { c: C.t, l: SY.low(SY.OSLV[o.lv]), n: s.n });
+    const t = X('Bạn lên máy bay sang {c}, học {l} ở {n}. Vali 23 ký, trong đó 9 ký là đồ ăn người nhà nhét vào.', 'You fly to {c} for your {l} at {n}. The suitcase weighs 23 kg, nine of them food your family packed.', { c: C.t, l: SY.low(SY.OSLV[o.lv]), n: s.n });
     log(S, t, 'edu'); return { t };
   };
   const close = S => { const h = S.hist[S.abroad.h]; if (h && h.k === 'os' && h.z === null) h.z = S.age; };
   /* về nước; how: 'deg' học xong, 'drop' bỏ dở, 'work' sau vài năm đi làm */
   SY.osHome = function (S, how) {
-    const a = S.abroad, g = SY.G(S); if (!a || !a.st) return null; const lump = SY.osLump(S); if (lump) { S.cash += lump; log(S, X('Bạn nhận một lần {v} tiền hưu trí đã đóng ở nước ngoài (ước tính).', 'You take {v} of foreign pension savings in one payment (estimate).', { v: M(lump) }), 'money'); } close(S); S.abroad = null; S.edu.lv = 'done';
+    const a = S.abroad, g = SY.G(S); if (!a || !a.st) return null; const lump = SY.osLump(S); if (lump) { S.cash += lump; log(S, X('Bạn nhận một lần {v} tiền hưu trí đã đóng ở nước ngoài (ước tính).', 'You take {v} of foreign pension savings in one payment (estimate).', { v: M(lump) }), 'money'); } close(S); S.abroad = null; S.yr.away = 1; S.edu.lv = 'done';
     if (how === 'drop' && a.gov === 'nn') { const v = Math.round((U[a.sc].t + SY.OSC[a.ct].live) * Math.max(1, a.y)); SY.borrow(S, 'duhoc', v, 10); log(S, X('Bỏ học giữa chừng, bạn phải hoàn trả toàn bộ chi phí đào tạo {v} cho ngân sách nhà nước.', 'You left before finishing, so you must repay the whole {v} cost of the course to the state budget.', { v: M(v) }), 'money'); }
-    if (how !== 'drop') { S.gradAge = S.age; if (!S.ret && S.age < 60) { SY.enqueue(S, 'aw_moi'); SY.enqueue(S, 'm_ratruong'); } } else S.gradAge = S.age;
+    if (how !== 'work') S.gradAge = S.age; if (how === 'deg' && !S.ret && S.age < 60) { SY.enqueue(S, 'aw_moi'); SY.enqueue(S, 'm_ratruong'); }
     g.fx({ joy: 6 }); S.d = null;
     return how === 'drop' ? ['Bạn về nước, chưa có bằng. Cả nhà ra sân bay và không ai hỏi gì.', 'You come home without the degree. The whole family is at the airport and nobody asks.'] : ['Bạn về nước. Hải quan hỏi vali có gì, bạn đáp: "Bằng cấp và mắm tôm".', 'You come home. Customs asks what is in the suitcase. "A diploma and shrimp paste," you say.'];
   };
@@ -194,7 +194,7 @@
     if (a.len < SY.osLen(s, a.lv) + 2 && (a.lv === 'ts' ? !chance(S, clamp(0.35 + (S.st.iq - 62) / 45 + (S.eff - 1) * 0.15, 0.1, 0.95)) : gpa < 2)) { a.len++; log(S, a.lv === 'ts' ? ['Giáo sư trả lại bản thảo với 212 ghi chú. Bạn xin thêm một năm.', 'Your professor returns the draft with 212 notes. You ask for one more year.'] : ['Bạn chưa đủ điều kiện tốt nghiệp, phải học thêm một năm.', 'You cannot graduate yet and stay another year.'], 'edu'); return; }
     const xl = SY.rankOf(gpa), d = { lv: a.lv, f: a.f, n: SY.FIELD[a.f], sn: s.n, a: S.age, pr: PR[s.b], os: a.sc, gpa, xl }; S.edu.deg.push(d); a.done = 1;
     g.fx({ joy: 13, rep: a.lv === 'ts' ? 9 : s.b < 3 ? 6 : 4 }).ach('duhocsinh'); if (a.gov) g.ach('hbcp'); if (a.lv === 'ts') g.ach('tiensi'); S.d = null; S.fl.lang2 = s.c;
-    log(S, X('Bạn tốt nghiệp {l} ngành {f}, {n}. Bố mẹ xem lễ qua điện thoại lúc 2 giờ sáng.', 'You graduate from {n} with a {l} in {f}. Your parents watch the ceremony on a phone at two in the morning.', { l: SY.low(SY.OSLV[a.lv]), f: SY.low(SY.FIELD[a.f]), n: s.n }), 'edu');
+    log(S, X('Bạn tốt nghiệp {l} ngành {f}, {n}. Cả nhà xem lễ qua điện thoại lúc 2 giờ sáng.', 'You graduate from {n} with a {l} in {f}. Your family watches the ceremony on a phone at two in the morning.', { l: SY.low(SY.OSLV[a.lv]), f: SY.low(SY.FIELD[a.f]), n: s.n }), 'edu');
     SY.enqueue(S, 'os_xong');
   };
   /* ai đã trả: nhà, bạn, làm thêm, vay */

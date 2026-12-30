@@ -55,7 +55,7 @@
     const e = S.edu, c = near(S); let k = S.age < 22 ? [0.4, 1, 2.2][e.cg === undefined ? 1 : e.cg] * (e.lv === 'out' ? 1.5 : e.ty === 'gdtx' ? 1.3 : 1) : S.job || S.biz || e.uni ? 0.7 : 1.4;
     return clamp(k * (S.st.joy < 35 ? 1.5 : S.st.joy > 65 ? 0.8 : 1) * (c < 40 ? 1.5 : c > 72 ? 0.75 : 1) * (S.age > 45 ? 0.5 : 1), 0.15, 4);
   };
-  const fits = (S, x, g) => S.age >= x.a[0] && S.age <= x.a[1] && !(S.last[x.id] > S.age - (x.cd || 5)) && (!x.max || (S.seen[x.id] || 0) < x.max) && (!x.when || !!x.when(S, g));
+  const fits = (S, x, g) => S.age >= x.a[0] && S.age <= x.a[1] && !(S.last[x.id] > S.age - (x.cd || 5)) && (!x.max || (S.seen[x.id] || 0) < x.max) && (!x.when || !!x.when(S, g)) && SY.paFits(g, x.id);
 
   SY.wayYear = function (S) {
     const g = SY.G(S); stream(S);
@@ -77,7 +77,7 @@
   /* đang bị giữ ở nước ngoài hoặc đang cai nghiện: thay cho một năm đi làm */
   SY.heldYear = function (S, g) {
     const w = S.jail.w;
-    if (--S.jail.left <= 0) { SY.endWay(S); log(S, w === 'camp' ? ['Lực lượng chức năng hai nước triệt phá khu nhà. Bạn về qua cửa khẩu với đôi dép không cùng bên.', 'Authorities on both sides raid the compound. You come home through the border gate in two odd sandals.'] : ['Bạn cai nghiện xong. Mẹ đón ở cổng, không hỏi gì, chỉ đưa mũ bảo hiểm.', 'You finish rehab. Your mother waits at the gate, asks nothing and hands you a helmet.'], 'life'); }
+    if (--S.jail.left <= 0) { SY.endWay(S); log(S, w === 'camp' ? ['Lực lượng chức năng hai nước triệt phá khu nhà. Bạn về qua cửa khẩu với đôi dép không cùng bên.', 'Authorities on both sides raid the compound. You come home through the border gate in two odd sandals.'] : ['Bạn cai nghiện xong. Người nhà đón ở cổng, không hỏi gì, chỉ đưa mũ bảo hiểm.', 'You finish rehab. Someone from home waits at the gate, asks nothing and hands you a helmet.'], 'life'); }
     else log(S, w === 'camp' ? ['Thêm một năm sau hàng rào. Bạn không biết hôm nay là thứ mấy.', 'Another year behind the fence. You do not know what day it is.'] : ['Một năm trong cơ sở cai nghiện. Bạn ngủ được, rồi ăn được, rồi cười được.', 'A year in rehab. First you sleep, then you eat, then you laugh.'], 'life');
   };
   /* lời nhắn cuối đời */

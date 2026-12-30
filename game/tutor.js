@@ -74,7 +74,7 @@
   SY.tutTakeOff = S => S.job ? isTut(S) && isTut(S).pub ? ['Bạn còn dạy trường công nên không được điều hành', 'You may not run it while you teach at a public school'] : ['Bạn đang đi làm, hãy nghỉ việc trước', 'You have a job; leave it first'] : S.mil || S.abroad || S.jail || S.edu.uni ? ['Không làm được lúc này', 'Not possible right now'] : null;
   SY.tutTake = function (S) {
     const b = spBiz(S); if (!b || SY.tutTakeOff(S)) return null;
-    delete b.sp; b.off = 0; S.hist.push({ k: b.k, b: b.i, a: S.age, z: null }); b.h = S.hist.length - 1; b.q = clamp(b.q + (S.tut ? S.tut.f * 0.08 : 0));
+    b.yk = SY.bizKey(b); delete b.sp; b.off = 0; S.hist.push({ k: b.k, b: b.i, a: S.age, z: null }); b.h = S.hist.length - 1; b.q = clamp(b.q + (S.tut ? S.tut.f * 0.08 : 0));
     if (!S.biz) { S.more = S.more.filter(x => x !== b); S.biz = b; }
     const x = X('Từ nay bạn tự điều hành {n}.', 'From now on you run the {n} yourself.', { n: SY.low(SY.bizName(b)) }); log(S, x, 'work'); return { t: x };
   };

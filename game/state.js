@@ -116,16 +116,17 @@
   };
   SY.joinCivil = function (S, b, res) {
     if (S.job) SY.leaveJob(S, 'switch');
-    const tal = SY.talent(S), yrs = Math.floor(Math.min(12, S.si.y));
+    /* phụ cấp 150% chỉ có một lần 5 năm trong đời: chuyển cơ quan thì hưởng nốt phần còn lại */
+    const talN = S.fl.talA === undefined ? 5 : Math.max(0, 5 - (S.age - S.fl.talA)), tal = SY.talent(S) && talN > 0, yrs = Math.floor(Math.min(12, S.si.y));
     /* kinh nghiệm phù hợp có đóng BHXH bắt buộc được tính khi xếp lương: cứ 3 năm một bậc */
     const bac = Math.min(5, 1 + Math.floor(yrs / 3));
-    S.job = { k: 'civil', lv: b.lv, n: b.n, prov: b.prov, ng: 'cv', bac, by: yrs % 3, vk: 0, post: null, y: 0, perf: 58, rate: [], tal: tal ? 5 : 0, plan: 0 };
-    S.me.p = b.prov; if (S.me.p !== S.me.bp) S.fl.moved = 1;
+    S.job = { k: 'civil', lv: b.lv, n: b.n, prov: b.prov, ng: 'cv', bac, by: yrs % 3, vk: 0, post: null, y: 0, perf: 58, rate: [], tal: tal ? talN : 0, plan: 0 }; if (tal && S.fl.talA === undefined) S.fl.talA = S.age;
+    S.me.p = b.prov; if (S.me.p !== SY.homeP(S)) S.fl.moved = 1;
     S.hist.push({ k: 'civil', n: b.n, a: S.age, z: null });
     S.st.joy = clamp(S.st.joy + 9);
     const s = law.payslip(SY.statePay(S).p);
     log(S, X('Bạn trúng tuyển công chức, làm chuyên viên ở {b}. Xếp bậc {k}, hệ số {h}.{t}', 'You pass and join {b} as a chuyên viên (specialist): step {k}, coefficient {h}.{t}', {
-      b: b.n, k: bac, h: num(NG.cv.c[bac - 1], 2), t: tal ? [' Thuộc diện sinh viên xuất sắc, bạn được phụ cấp thêm 150% lương trong 5 năm.', ' As a top graduate you get an extra 150% of salary for five years.'] : ['', ''] }), 'gov', { k: 'pay', s, n: b.n, civ: 1 });
+      b: b.n, k: bac, h: num(NG.cv.c[bac - 1], 2), t: tal ? X(' Thuộc diện sinh viên xuất sắc, bạn được phụ cấp thêm 150% lương trong {n} năm.', ' As a top graduate you get an extra 150% of salary for {n} {y}.', { n: talN, y: ['năm', talN > 1 ? 'years' : 'year'] }) : ['', ''] }), 'gov', { k: 'pay', s, n: b.n, civ: 1 });
     SY.G(S).ach('congchuc');
   };
 
@@ -178,7 +179,7 @@
     if (!chance(S, SY.unitOdds(S, b))) { S.st.joy = clamp(S.st.joy - 3); log(S, X(u.tu ? 'Bạn trượt vòng tuyển giảng viên ở {n}.' : 'Bạn trượt kỳ tuyển dụng viên chức ở {n}.', 'You miss out in the recruitment round at {n}.', { n: b.n }), 'work'); return { ok: false, t: S.log[S.log.length - 1].i.slice(-1)[0].t }; }
     if (S.job) SY.leaveJob(S, 'switch');
     S.job = { k: 'unit', u: b.u, n: b.n, prov: b.prov, hs: 1, bac: u.s, by: 0, vk: 0, hang: 3, y: 0, perf: 58, rate: [] }; if (b.un) S.job.un = b.un;
-    S.me.p = b.prov; if (S.me.p !== S.me.bp) S.fl.moved = 1;
+    S.me.p = b.prov; if (S.me.p !== SY.homeP(S)) S.fl.moved = 1;
     S.hist.push({ k: 'unit', u: b.u, n: b.n, a: S.age, z: null });
     S.st.joy = clamp(S.st.joy + 8);
     log(S, X(u.tu ? 'Bạn được nhận làm {t}, {n}.' : 'Bạn trúng tuyển viên chức, làm {t} ở {n}.', u.tu ? 'You are hired: {t}, {n}.' : 'You are hired as a public {t} at {n}.', { t: [u.t[0].toLowerCase(), u.t[1].toLowerCase()], n: b.n }), 'work', { k: 'pay', s: law.payslip(SY.statePay(S).p), n: b.n, civ: 1 });
@@ -257,8 +258,9 @@
     if (j.k === 'army' || j.k === 'police') return SY.armsYear(S, g, r);
     j.by++;
     const tbl = j.k === 'civil' ? NG[j.ng].c : hangOf(j)[j.hang], stepY = r === 1 ? 99 : 3;
-    if (j.disc) { j.disc--; }
-    if (j.k === 'unit') { const o = UNIT[j.u].occ; S.xp[o] = (S.xp[o] || 0) + 1; } else S.xp['_civ'] = (S.xp['_civ'] || 0) + 1;
+    const d0 = j.disc || 0;                         // trừ ở cuối năm: năm đang chịu kỷ luật thì không nâng lương, không bổ nhiệm
+    /* bậc nghề ở đơn vị công cũng được nơi tư nhân tính, tối đa bậc trưởng nhóm */
+    if (j.k === 'unit') { const o = UNIT[j.u].occ; S.xp[o] = (S.xp[o] || 0) + 1; (S.top = S.top || {})[o] = Math.max(S.top[o] || 0, Math.min(3, SY.lvOf(S.xp[o]))); } else S.xp['_civ'] = (S.xp['_civ'] || 0) + 1;
     if (j.tal > 0 && !--j.tal) log(S, ['Hết 5 năm phụ cấp thu hút sinh viên xuất sắc. Phiếu lương từ nay ngắn đi một dòng, và là dòng dài nhất.', 'The five years of top-graduate allowance are over. Your payslip is one line shorter from now on, and it was the biggest line.'], 'work');
     if (j.post) { j.py = (j.py || 0) + 1; const p = POST[j.post]; if ((p.hs || p.hsBig) && j.py % 5 === 0) j.nk = 1; }
     const early = r === 4 && j.rate.slice(-2).every(x => x === 4) && j.by >= 2 && chance(S, 0.35);
@@ -286,6 +288,7 @@
     if (SY.isLec(S)) SY.schYear(S, g);
     if (S.job === j && j.k === 'unit') SY.climb(S);
     if (j.k === 'civil') { SY.civilCareer(S, g); SY.termReview(S, g); }
+    if (S.job === j && d0 && j.disc === d0) j.disc--;
     if (S.job && S.age >= LAW.retire[S.me.sex]) SY.retireCheck(S);
   };
 

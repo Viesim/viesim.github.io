@@ -15,6 +15,7 @@
   /* chi phí thường ngày trong sự kiện: quỹ công ty trả nếu đủ, không thì chủ trả */
   SY.firmPay = (S, b, v, g) => { if (b && SY.payer(b) && b.fund >= v) { b.fund -= v; b.eq -= v; return 1; } g.pay(v); return 0; };
   /* tiền của riêng chủ vào cơ sở: phần sở hữu tăng nếu có người góp chung, công ty niêm yết thì phát hành thêm cổ phiếu cho chủ */
+  SY.ownerIn = function (S, b, v, full) { SY.G(S).pay(v); putIn(b, v, 0, full); if (full) b.fund += v; };
   function putIn(b, v, size, full) {
     const V = total(b); if (size) grow(b, v); b.eq += v;
     if (b.own < 1) b.own = Math.min(b.ls ? 0.8 : 1, r3((b.own * V + v) / (V + v)));
@@ -35,7 +36,7 @@
     if (k === 'pay' && b.debt && SY.payer(b)) return { max: Math.min(b.debt, Math.floor(b.fund)), off: b.fund < 1e6 ? ['Quỹ công ty đang trống', 'The company fund is empty'] : null };
     if (k === 'pay') return b.debt ? { max: Math.min(b.debt, Math.floor(have(S))), off: have(S) < 1e6 ? ['Không đủ tiền', 'Not enough money'] : null } : { max: 0, off: ['Công ty không nợ ngân hàng', 'The company has no bank debt'] };
     const mx = Math.min(b.eq - b.cap, co ? b.fund + 0.3 * Math.max(0, b.eq - liq(b)) : b.eq * 0.3, b.eq - (b.debt || 0) / 0.8);
-    return no(mx, b.ls ? ['Công ty niêm yết: hãy bán bớt cổ phiếu trên sàn', 'Listed company: sell shares on the exchange instead'] : S.yr['bz_out' + (b.h || 0)] ? ['Mỗi năm rút một lần', 'Once a year'] : b.y < (co ? 2 : 1) ? (co ? ['Công ty phải hoạt động liên tục từ 2 năm', 'The company must have operated for 2 years without a break'] : ['Hãy chạy một năm đã', 'Run it for a year first']) : mx < SY.CAPMIN ? X('Phải để lại ít nhất {v} vốn và đủ tiền trả nợ', 'At least {v} of capital must stay in, and debts must stay covered', { v: M(b.cap) }) : null);
+    return no(mx, b.ls ? ['Công ty niêm yết: hãy bán bớt cổ phiếu trên sàn', 'Listed company: sell shares on the exchange instead'] : S.yr['bz_out' + SY.bizKey(b)] ? ['Mỗi năm rút một lần', 'Once a year'] : b.y < (co ? 2 : 1) ? (co ? ['Công ty phải hoạt động liên tục từ 2 năm', 'The company must have operated for 2 years without a break'] : ['Hãy chạy một năm đã', 'Run it for a year first']) : mx < SY.CAPMIN ? X('Phải để lại ít nhất {v} vốn và đủ tiền trả nợ', 'At least {v} of capital must stay in, and debts must stay covered', { v: M(b.cap) }) : null);
   };
   SY.capMove = function (S, b, k, v) {
     const L = b && SY.capLim(S, b, k); if (!L || L.off || S.q.length || !(v > 0)) return null;
@@ -51,7 +52,7 @@
     else if (k === 'pay' && SY.payer(b)) { b.fund -= v; b.debt -= v; if (b.debt < 1) delete b.debt; t = X(b.debt ? '{n} lấy {v} trong quỹ trả bớt nợ, còn nợ {r}.' : '{n} lấy {v} trong quỹ trả hết nợ ngân hàng.', b.debt ? '{n} pays {v} off its debts from the fund; {r} is left.' : '{n} uses {v} from its fund to clear its bank debt.', { n: nm, v: M(v), r: M(b.debt || 0) }); }
     else if (k === 'pay') { g.pay(v); b.debt -= v; putIn(b, v, 0); if (b.debt < 1) delete b.debt; t = X(b.debt ? 'Bạn bỏ {v} trả bớt nợ cho {n}, còn nợ {r}.' : 'Bạn bỏ {v} trả hết nợ cho {n}.', b.debt ? 'You pay {v} off the debts of the {n}; {r} is left.' : 'You pay {v} and clear the debts of the {n}.', { v: M(v), n: low(nm), r: M(b.debt || 0) }); }
     else {
-      const mine = Math.round(v * b.own), dt = b.own < 1 ? Math.round(mine * 0.05) : 0, f = co ? Math.min(b.fund, v) : 0; if (v > f) grow(b, f - v); if (co) b.fund -= f; b.eq -= v; b.val = Math.max(Math.round(b.cap * 0.25 * b.own), Math.round(b.val - mine)); S.cash += mine - dt; S.tot.tax += dt; S.yr['bz_out' + (b.h || 0)] = 1;
+      const mine = Math.round(v * b.own), dt = b.own < 1 ? Math.round(mine * 0.05) : 0, f = co ? Math.min(b.fund, v) : 0; if (v > f) grow(b, f - v); if (co) b.fund -= f; b.eq -= v; b.val = Math.max(Math.round(b.cap * 0.25 * b.own), Math.round(b.val - mine)); S.cash += mine - dt; S.tot.tax += dt; S.yr['bz_out' + SY.bizKey(b)] = 1;
       t = X(v > f ? 'Bạn rút {v} vốn khỏi {n}. Quy mô nhỏ lại.' : 'Bạn rút {v} từ quỹ của {n} về túi mình.', v > f ? 'You take {v} of capital out of the {n}. It gets smaller.' : 'You take {v} out of the fund of the {n}.', { v: M(mine - dt), n: low(nm) });
     }
     S.d = null; log(S, t, 'work'); return { t, v };
@@ -60,7 +61,7 @@
   /* ---------- projects ---------- */
   const EXP = ['phanmem', 'thucpham', 'noithat', 'cafe', 'online'], FRA = ['pho', 'cafe', 'trasua', 'nhahang', 'giatla', 'trungtam'];
   const size = b => b.cap * Math.max(1, b.g), cost = (b, k) => Math.max(5e6, m6(size(b) * k));
-  const COST = { tech: b => cost(b, 0.12), prod: b => cost(b, 0.08), train: b => cost(b, 0.04), ma: b => cost(b, 0.5), ex: b => Math.max(cost(b, 0.25), m6(base(b) * 0.25)), cut: b => cost(b, 0.03), tm: () => 8e6, fr: () => 100e6, back: b => m6(total(b) * Math.min(0.1, 1 - b.own) * 1.15) };
+  const COST = { tech: b => cost(b, 0.12), prod: b => cost(b, 0.08), train: b => cost(b, 0.04), ma: b => cost(b, 0.5), ex: b => Math.max(cost(b, 0.25), m6(base(b) * 0.25)), cut: b => cost(b, 0.03), tm: () => 8e6, fr: () => 100e6, back: b => m6(total(b) * Math.min(0.1, 1 - b.own) * (b.vc ? 1.75 : 1.15)) };
   const PART = { inv10: 0.1, inv: 0.2, inv30: 0.3 };
   const raiseP = b => clamp((b.q - 35) / 55, 0.1, 0.85), prodP = b => clamp(b.q / 110, 0.2, 0.8), maP = b => clamp(b.q / 100, 0.4, 0.85);
   SY.CEOPAY = 600e6;
@@ -69,7 +70,7 @@
     const A = (gp, k, l, s, off) => add(k, l, s, off, gp);
     if (co && !b.ls) for (const k in PART) A('cap', k, X('Gọi vốn: bán {p}% cho nhà đầu tư', 'Raise money: sell {p}% to an investor', { p: PART[k] * 100 }), X('Khả năng thành công {p}%. Khoảng {v} vào công ty, không vào túi bạn.', '{p}% chance. About {v} goes into the company, not your pocket.', { p: p100(raiseP(b)), v: M(m6(total(b) * PART[k] * 1.75)) }),
       ['inv10', 'inv', 'inv30'].some(done) ? ['Đã gọi vốn năm nay', 'Already tried this year'] : b.y < 2 ? ['Cần hoạt động từ 2 năm', 'Needs 2 years of trading'] : b.own * (1 - PART[k]) < 0.479 ? ['Bạn không nên bán thêm phần của mình', 'You have already sold enough of it'] : !b.last || b.last.profit <= 0 ? ['Công ty phải đang có lãi', 'The company must be making a profit'] : null);
-    if (!b.ls && b.own < 1) A('cap', 'back', X('Mua lại {p}% từ người góp chung, {v}', 'Buy back {p}% from the co-owners, {v}', { p: SY.num(Math.min(0.1, 1 - b.own) * 100), v: M(c('back')) }), ['Trả bằng tiền của bạn, cao hơn định giá 15% (thông số trò chơi). Tiền vào túi họ, không vào công ty.', 'You pay with your own money, 15% above the valuation (game setting). It goes to them, not the company.'], one('back') || own(c('back')));
+    if (!b.ls && b.own < 1) A('cap', 'back', X('Mua lại {p}% từ người góp chung, {v}', 'Buy back {p}% from the co-owners, {v}', { p: SY.num(Math.min(0.1, 1 - b.own) * 100), v: M(c('back')) }), X('Trả bằng tiền của bạn, cao hơn định giá {p}% (thông số trò chơi). Tiền vào túi họ, không vào công ty.', 'You pay with your own money, {p}% above the valuation (game setting). It goes to them, not the company.', { p: b.vc ? 75 : 15 }), one('back') || own(c('back')));
     if (b.ls) A('cap', 'iss', X('Phát hành thêm 20% cổ phiếu, thu {v}', 'Issue 20% more shares for {v}', { v: M(m6(total(b) * 0.17)) }), X('Bán thấp hơn thị giá 15%. Tiền vào công ty, phần của bạn còn {o}%.', 'Sold 15% below the market price. The money goes into the company and your share falls to {o}%.', { o: SY.num(b.own / 1.2 * 100) }),
       one('iss') || (S.year <= b.ls.y ? ['Chờ hết năm đầu lên sàn', 'Wait until the first year after listing is over'] : b.own / 1.2 < 0.2 ? ['Giữ lại ít nhất 20%', 'You must keep at least 20%'] : !b.last || b.last.profit <= 0 ? ['Công ty phải đang có lãi', 'The company must be making a profit'] : null));
     A('dev', 'tech', X('Nâng cấp máy móc, phần mềm, {v}', 'Upgrade machines and software, {v}', { v: M(c('tech')) }), X('Đang ở mức {n}/5. Mỗi mức thêm 3,5% lãi, để lâu thì lỗi thời.', 'Now level {n} of 5. Each level adds 3.5% to profit; it goes out of date in time.', { n: b.tech || 0 }), y1 || one('tech') || ((b.tech || 0) >= 5 ? ['Đã hiện đại nhất', 'Already as modern as it gets'] : pay('tech')));
@@ -87,14 +88,15 @@
   /* chi phí mất đi (đào tạo, sản phẩm mới): trừ vào vốn. Đầu tư còn lại trong công ty (máy móc, mua đối thủ): quỹ chỉ đổi thành tài sản */
   const spend = (b, g, k) => { const v = COST[k](b); if (SY.payer(b)) { b.fund -= v; b.eq = Math.max(1, b.eq - v); b.val = Math.max(1, Math.round(b.val - v * b.own)); } else g.pay(v); return v; };
   const asset = (b, g, k, size) => { const v = COST[k](b); if (SY.payer(b)) { if (size) grow(b, v); b.fund -= v; } else { g.pay(v); putIn(b, v, size); } return v; };
+  /* nhà đầu tư trả cao hơn định giá 75%, nên cũng chỉ bán lại với giá đó (b.vc) */
   const raise = part => (S, b) => {
     if (!chance(S, raiseP(b))) return ['Nhà đầu tư khen ý tưởng, ăn hết đĩa hoa quả rồi về.', 'The investors praise the idea, finish the fruit plate and leave.'];
-    const v = m6(total(b) * part * 1.75); b.eq += v; b.fund += v; b.own = r3(b.own * (1 - part)); b.val = Math.round(b.val * (1 - part) * (1 + 1.5 * part));
+    const v = m6(total(b) * part * 1.75); b.eq += v; b.fund += v; b.vc = 1; b.own = r3(b.own * (1 - part)); b.val = Math.round(b.val * (1 - part) * (1 + 1.5 * part));
     return X('{n} nhận {v} vốn mới vào quỹ. Bạn còn giữ {p}%.', '{n} takes {v} of new money into its fund. You still hold {p}%.', { n: SY.bizName(b), v: M(v), p: SY.num(b.own * 100) });
   };
   SY.FIRM = {
     inv10: raise(0.1), inv: raise(0.2), inv30: raise(0.3),
-    back(S, b, g) { const p = Math.min(0.1, 1 - b.own), V = total(b); g.pay(COST.back(b)); b.own = r3(b.own + p); b.val = Math.round(V * b.own); return X('Bạn mua lại một phần {n}, giờ giữ {o}%.', 'You buy back part of the {n} and now hold {o}%.', { n: low(SY.bizName(b)), o: SY.num(b.own * 100) }); },
+    back(S, b, g) { const p = Math.min(0.1, 1 - b.own), V = total(b); g.pay(COST.back(b)); b.own = r3(b.own + p); if (b.own >= 1) delete b.vc; b.val = Math.round(V * b.own); return X('Bạn mua lại một phần {n}, giờ giữ {o}%.', 'You buy back part of the {n} and now hold {o}%.', { n: low(SY.bizName(b)), o: SY.num(b.own * 100) }); },
     iss(S, b) { const v = m6(total(b) * 0.17), L = b.ls; b.fund += v; b.eq += v; L.n = Math.round(L.n * 1.2); L.p = SY.tick(L.p * 1.17 / 1.2); if (L.h.length) L.h[L.h.length - 1] = L.p; b.own = r3(b.own / 1.2); b.val = Math.round(L.p * L.n * b.own); return X('{n} phát hành thêm cổ phiếu, thu {v}. Bạn còn giữ {o}%.', '{n} issues new shares for {v}. You still hold {o}%.', { n: SY.bizName(b), v: M(v), o: SY.num(b.own * 100) }); },
     tech(S, b, g) { asset(b, g, 'tech'); b.tech = (b.tech || 0) + 1; return X('{n} thay máy móc và phần mềm mới, lên mức {k}/5. Ba ngày đầu không ai biết bật.', '{n} gets new machines and software, level {k} of 5. For three days nobody can switch them on.', { n: SY.bizName(b), k: b.tech }); },
     prod(S, b, g) { const p = prodP(b); spend(b, g, 'prod'); if (chance(S, p)) { b.g *= 1.18; b.q = clamp(b.q + 2); g.fx({ joy: 4 }); return X('Món mới của {n} bán chạy tới mức nhân viên cũng không mua được.', 'The new line at the {n} sells so well that even the staff cannot get one.', { n: low(SY.bizName(b)) }); } b.q = clamp(b.q - 3); g.fx({ joy: -3 }); return X('Món mới của {n} ế. Bạn dùng dần trong nhà tới Tết.', 'The new line at the {n} flops. Your family is still using it up at Tết.', { n: low(SY.bizName(b)) }); },

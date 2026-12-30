@@ -39,7 +39,7 @@
     for (const j of l) if (chance(S, clamp(P * J[j].g, 0.04, 0.93))) out.push({ j, g: m1(SY.osPay0(S, j) * (0.94 + rnd(S) * 0.14)) }); return out;
   };
   /* khả năng có ít nhất một nơi nhận, để hiện trước khi chọn */
-  SY.osAnyP = S => { const P = SY.osStayP(S), q = J.map(x => 1 - clamp(P * x.g, 0.04, 0.93)), l = S.abroad.lv === 'ts' ? 3 : 4; return 1 - q[0] * q[1] * (q[2] + q[l]) / 2; };
+  SY.osAnyP = S => { const P = SY.osStayP(S), q = J.map(x => 1 - clamp(P * x.g, 0.04, 0.93)), l = S.abroad.lv === 'ts' || ['science', 'it'].includes(S.abroad.f) && S.abroad.lv === 'ths' ? 3 : 4; return 1 - q[0] * q[1] * (q[2] + q[l]) / 2; };
   SY.osStay = function (S, o) {
     const a = S.abroad, D = SY.D, u = i => !D.occ[i].off && D.occ[i].f.includes(a.f) && D.occ[i].id !== 'pilot', I = D.occ.map((x, i) => i), l = I.filter(i => u(i) && D.occ[i].ed === 'university'), l2 = l.length ? l : I.filter(u), w = W[a.ct];
     o = o || { j: 0, g: SY.osPay0(S, 0) }; const stem = w.stem && grpOf(a.f) < 2; const h = S.hist[a.h]; if (h && h.k === 'os' && h.z === null) h.z = S.age;
@@ -54,15 +54,17 @@
 
   /* ---------- one year of work ---------- */
   SY.osWorkYear = function (S, g) {
+    if (S.abroad.fam && !S.rel.some(r => r.alive && (r.role === 'spouse' || r.role === 'child' && r.age < 18))) delete S.abroad.fam;
     const a = fix(S.abroad), C = SY.OSC[a.ct], o = SY.D.occ[a.o], j = J[a.j]; if (a.v !== 'pr') a.left--; a.wy = (a.wy || 0) + 1; a.y++;
     if (a.wy > 1) { a.g = m1(a.g * (1 + 0.012 + 0.012 * S.eff + 0.01 * j.up * rnd(S))); if (chance(S, clamp((0.05 + 0.05 * S.eff + (S.st.iq - 68) / 300) * j.up, 0.02, 0.35)) && a.g < a.g0 * 3.2) { a.g = m1(a.g * (1.1 + rnd(S) * 0.12)); a.lv2 = (a.lv2 || 0) + 1; g.fx({ joy: 4 }); log(S, X('Bạn được thăng chức. Lương mới {g} một năm, khoảng {v}.', 'You are promoted. Your new pay is {g} a year, about {v}.', { g: cur(a.ct, a.g), v: M(a.g) }), 'work'); } }
     const n = SY.osNet(a.ct, a.g, a.sty, a.fam), sv = m1((n.g - n.tax - n.live) * (0.93 + rnd(S) * 0.14)); S.cash += sv; S.tot.gross += n.g; a.last = { g: n.g, tax: n.tax, live: n.live, sv };
     S.xp[o.id] = (S.xp[o.id] || 0) + 1; S.top = S.top || {}; S.top[o.id] = Math.max(S.top[o.id] || 0, Math.min(3, SY.lvOf(S.xp[o.id]))); S.fl.osw = (S.fl.osw || 0) + 1; if (S.fl.osw >= 10) g.ach('dinhcu');
     g.fx({ joy: SJ[a.sty] + (j.joy || 0) - 1 + (a.fam ? 3 : 0), hp: j.hp || 0 }); S.d = null;
     log(S, X(sv >= 0 ? 'Một năm đi làm ở {c}, nghề {o}: lương {g}, thuế và bảo hiểm {x}, sinh hoạt {l}, để dành {v}.' : 'Một năm đi làm ở {c}, nghề {o}: lương {g}, thuế và bảo hiểm {x}, sinh hoạt {l}, hụt {v}.', sv >= 0 ? 'A year of work in {c} as a {o}: pay {g}, tax and insurance {x}, living costs {l}, saved {v}.' : 'A year of work in {c} as a {o}: pay {g}, tax and insurance {x}, living costs {l}, short by {v}.', { c: C.t, o: SY.low([o.vi, o.en]), g: M(n.g), x: M(n.tax), l: M(n.live), v: M(Math.abs(sv)) }), 'work');
+    /* hết hạn visa thì phải xử lý trước, kể cả năm đó mất việc hay tới tuổi nghỉ */
+    if (a.v !== 'pr' && a.left <= 0) { SY.enqueue(S, 'os_hetvisa'); return; }
     if (S.age >= 66) { SY.enqueue(S, 'os_huu'); return; }
-    if (chance(S, j.r)) { SY.enqueue(S, 'os_matviec'); return; }
-    if (a.v !== 'pr' && a.left <= 0) SY.enqueue(S, 'os_hetvisa');
+    if (chance(S, j.r)) SY.enqueue(S, 'os_matviec');
   };
 
   /* ---------- what you can do there, once a year each ---------- */
