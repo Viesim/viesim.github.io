@@ -50,6 +50,7 @@
   SY.ending = S => { const e = E.find(x => x[3](S)); return { id: e[0], t: e[1], d: e[2] }; };
 
   SY.ACH = {
+    khoiung: ['Vượt qua ung thư', 'Came through cancer'], tuyenqg: ['Khoác áo đội tuyển quốc gia', 'Played for the national team'], xuatngoai: ['Ra nước ngoài thi đấu', 'Played for a club abroad'], vangsea: ['Huy chương vàng SEA Games', 'SEA Games gold'], olympic: ['Huy chương Olympic', 'Olympic medal'], top100: ['Vào nhóm 100 thế giới', 'World top 100'], hlvtruong: ['Huấn luyện viên trưởng', 'Head coach'], typhunong: ['Tỷ phú nông dân', 'A billion from one harvest'],
     noitru: ['Tốt nghiệp bác sĩ nội trú', 'Finished medical residency'], ck2: ['Bác sĩ chuyên khoa II', 'Second specialist degree'], doitac: ['Ký mười hợp đồng', 'Signed ten contracts'],
     dinhcu: ['Mười năm đi làm ở nước ngoài', 'Ten years of work abroad'], dukhach: ['Đi mười nơi khác nhau', 'Visited ten places'], namchau: ['Đặt chân tới năm châu', 'Set foot on five continents'],
     hsg: ['Giải học sinh giỏi quốc gia', 'National olympiad prize'], olyqt: ['Huy chương Olympic quốc tế', 'International olympiad medal'], olpsv: ['Giải Olympic sinh viên', 'Student olympiad prize'], ioai: ['Huy chương Olympic AI quốc tế', 'International AI olympiad medal'], olpai: ['Giải Olympic AI sinh viên', 'Student AI olympiad prize'], icpc: ['Dự chung kết thế giới ICPC', 'ICPC World Finalist'], thukhoa: ['Tốt nghiệp loại xuất sắc', 'Graduated with highest honours'], tiensi: ['Bảo vệ luận án tiến sĩ', 'Earned a doctorate'], pgs: ['Phó giáo sư', 'Associate professor'], gs: ['Giáo sư', 'Professor'], truonglab: ['Trưởng phòng thí nghiệm', 'Head of a laboratory'], hocbong: ['Học bổng 100% học phí', 'A 100% tuition scholarship'],
@@ -83,6 +84,8 @@
     if (SY.inResidency(S)) return X('Bác sĩ nội trú năm {y}, {s}', 'Resident, year {y}, {s}', { y: S.doc.nt.y + 1, s: SY.low(SY.DSP[S.doc.nt.sp].t) });
     if (S.job) { const a = SY.jobTitle(S.job), b = SY.jobPlace(S.job); return [a[0] + ' · ' + b[0], a[1] + ' · ' + b[1]]; }
     if (SY.starFt(S)) { const w = S.star.ft; return X('{t} · {n} người theo dõi', '{t} · {n} followers', { t: SY.starTier(S, w), n: SY.fans(S.star[w].f) }); }
+    if (SY.spFt(S) || SY.spCo(S)) return SY.spLine(S);
+    if (SY.farmFt(S)) return X('Nông dân · {c}, {h} ha', 'Farmer · {d}, {h} ha', { c: SY.low(SY.CROP[S.farm.cr].t)[0], d: SY.low(SY.CROP[S.farm.cr].t)[1], h: SY.num(SY.farmArea(S)) });
     if (S.biz) { const t = SY.bizName(S.biz); return X('Chủ {t}', 'Owner, {t}', { t: SY.low(t) }); }
     if (e.uni) { const n = SY.uniName(e.uni); return [n.m[0] + ' · ' + n.u[0], n.m[1] + ' · ' + n.u[1]]; }
     if (e.voc) return [e.voc.n[0] + ' · ' + e.voc.sn[0], e.voc.n[1] + ' · ' + e.voc.sn[1]];
@@ -99,6 +102,8 @@
     if (h.k === 'army' || h.k === 'police') return [['Sĩ quan', 'Officer'], h.n];
     if (h.k === 'nt') return [['Bác sĩ nội trú', 'Resident doctor'], SY.DSP[h.sp].t];
     if (h.k === 'star') return [SY.STARK[h.w], ['Tự do', 'Self-employed']];
+    if (h.k === 'sport') return h.co ? [['Huấn luyện viên', 'Coach'], SY.SPK[h.s].t] : [cap(SY.SPK[h.s].u), h.l ? SY.X('{l}, {p}', '{l}, {p}', { l: SY.SPLG[h.l].t, p: SY.SPLG[h.l].pl[h.p] || ['', ''] }) : ['Tự do', 'Independent']];
+    if (h.k === 'farm') return [['Nông dân', 'Farmer'], SY.CROP[h.cr].t];
     if (h.k === 'os') { const s = SY.OSU[h.sc], c = SY.OSC[s.c].t; return h.w ? [[SY.D.occ[h.o].vi, SY.D.occ[h.o].en], c] : [X('Du học {l}', 'Study abroad, {l}', { l: SY.low(SY.OSLV[h.lv]) }), s.n]; }
     if (h.k === 'abroad') return [['Lao động ngoài nước', 'Worker abroad'], SY.ABROAD[h.c].t];
     if (h.k === 'hkd' || h.k === 'cty') return [['Chủ cơ sở', 'Owner'], (h.k === 'hkd' ? SY.BIZ : SY.CO)[h.b].t];

@@ -37,6 +37,7 @@
     if (j && (j.k === 'army' || j.k === 'police') && j.r >= 8) L(l, ['Hàm tướng', 'General\'s rank'], 14 + (j.r - 8) * 12);
     L(l, ['Đại biểu Quốc hội', 'National Assembly deputy'], S.dep ? 28 : 0);
     const b = SY.allBiz(S).reduce((m, x) => Math.max(m, (x.ls ? 18 : 0) + (x.val > 1e11 ? 12 * Math.log10(x.val / 1e11) : 0)), 0); L(l, ['Công ty của bạn', 'Your company'], Math.min(60, b));
+    L(l, ['Sự nghiệp thể thao', 'Sporting career'], SY.sportFame(S));
     L(l, ['Giải thưởng', 'Prizes'], S.age < 40 ? Math.min(14, SY.awP(S) * 5) : 0);
     return l.sort((a, b) => b[1] - a[1]);
   };
@@ -52,10 +53,11 @@
       L(l, ['Công việc, chức vụ', 'Job and position'], LEAD(S)); if (j) L(l, ['Kết quả làm việc', 'Results at work'], clamp(((j.perf === undefined ? 55 : j.perf) - 55) / 5, -6, 6));
       if (S.biz) L(l, ['Việc kinh doanh', 'Your business'], S.biz.cr ? -4 : clamp((S.biz.q - 48) / 5, -4, 6));
       if (S.ret) L(l, ['Đã nghỉ hưu', 'Retired'], 3);
-      if (a >= 24 && a < 60 && !j && !S.biz && !S.ret && !S.edu.uni && !SY.starFt(S) && !S.abroad && !S.mil && !SY.inResidency(S)) L(l, ['Không có việc làm', 'Out of work'], -5);
+      if (a >= 24 && a < 60 && !j && !S.biz && !S.ret && !S.edu.uni && !SY.selfWork(S) && !S.abroad && !S.mil && !SY.inResidency(S)) L(l, ['Không có việc làm', 'Out of work'], -5);
       const fm = S.rel.filter(r => r.alive && r.role !== 'friend'); if (fm.length) L(l, ['Tình cảm gia đình', 'Family ties'], clamp((fm.reduce((s, r) => s + r.c, 0) / fm.length - 62) / 7, -5, 4));
       if (S.dep) L(l, ['Đại biểu dân cử', 'Elected deputy'], 6);
     }
+    if (S.sp) { const m = S.sp.med; L(l, ['Huy chương cho đội tuyển', 'Medals for the country'], Math.min(9, m.sea[0] + m.asd[0] * 2 + m.oly.reduce((a, b) => a + b, 0) * 5)); L(l, ['Án cấm thi đấu', 'Banned from sport'], S.sp.ban === 99 ? -8 : S.sp.ban > a ? -5 : 0); }
     L(l, ['Tình nguyện, hiến máu', 'Volunteering and blood donation'], Math.min(6, ((f.act || 0) + (f.blood || 0)) * 0.6));
     L(l, ['Nợ nần, thiếu trước hụt sau', 'Money trouble'], f.broke ? -2 * Math.min(3, f.broke) : 0);
     L(l, ['Án tích', 'Criminal record'], S.jail && !S.jail.w ? -22 : f.record !== undefined ? -17 : f.con !== undefined ? Math.min(0, -9 + (a - f.con) * 0.4) : 0);

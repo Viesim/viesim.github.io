@@ -33,7 +33,7 @@ test('a message at the end', () => {
   const S = adult(6); assert.equal(SY.lesson(S), null); SY.goWay(S, 'camp'); assert.match(SY.lesson(S)[0], /111/); SY.endWay(S); assert.match(SY.lesson(S)[1], /came back/);
   const T = adult(7); T.fl.smoke = 1; SY.die(T, SY.CAUSE.find(c => c.id === 'phoi').t); assert.match(SY.lesson(T)[0], /Hút thuốc lá có hại cho sức khỏe/); assert.match(SY.formText(T, 0), /Điểm cuộc đời: \d+\/1000/);
 });
-test('every smoking cause named in the message still exists', () => { for (const c of ['bệnh phổi mạn tính', 'ung thư', 'bệnh tim mạch', 'đột quỵ', 'bệnh gan']) assert.ok(SY.CAUSE.some(x => x.t[0] === c), c); });
+test('every smoking cause named in the message still exists', () => { for (const c of ['bệnh phổi mạn tính', 'ung thư', 'bệnh tim mạch', 'đột quỵ', 'bệnh gan']) assert.ok(SY.CAUSE.some(x => x.t[0].startsWith(c)), c); const S = adult(3); S.fl.smoke = 1; for (const c of ['ung thư phổi', 'di chứng đột quỵ', 'bệnh mạch vành']) { S.cause = [c, c]; assert.ok(SY.lesson(S), c); } S.cause = ['tai nạn giao thông', 'x']; assert.equal(SY.lesson(S), null); });
 test('the score stays between 0 and 1000 and vice lowers it', () => {
   for (let i = 1; i <= 25; i++) { const { S } = play(i, i % 2 ? 'random' : 'average'), z = SY.score(S); assert.ok(z.n >= 0 && z.n <= 1000 && Number.isInteger(z.n)); if (!S.way) { SY.goWay(S, 'bet'); assert.ok(SY.score(S).n <= z.n); } }
 });

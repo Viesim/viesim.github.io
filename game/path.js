@@ -83,8 +83,8 @@
   /* lời nhắn cuối đời */
   SY.lesson = function (S) {
     if (S.way) return W[S.way.k].m; const c = (S.cause || [''])[0];
-    if (S.fl.smoke && ['bệnh phổi mạn tính', 'ung thư', 'bệnh tim mạch', 'đột quỵ'].includes(c)) return SMOKE;
-    if (S.fl.drink && c === 'bệnh gan') return W.drink.m; return S.fl.wayout !== undefined ? BACK : null;
+    if (S.fl.smoke && /phổi|ung thư|tim mạch|mạch vành|đột quỵ/.test(c)) return SMOKE;
+    if (S.fl.drink && /gan/.test(c)) return W.drink.m; return S.fl.wayout !== undefined ? BACK : null;
   };
 
   SY.addAct({ id: 'quaylai', cat: 'hp', a: [12, 100], free: 1, if: S => !!S.way && !S.jail, l: S => X('Tìm đường quay lại, bỏ {t}', 'Find a way back from {t}', { t: W[S.way.k].t }), s: S => X('Khả năng khoảng {p}% (ước tính), cao hơn khi còn thân với gia đình', 'About {p}% (estimate), better when you are close to family', { p: Math.round(SY.outP(S) * 100) }), f: (S, g) => {

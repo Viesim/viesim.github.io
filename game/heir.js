@@ -89,7 +89,7 @@
   SY.mend = function (S) {
     const g = SY.G(S); let n = 0;
     const keep = (l, f) => { const k = l.filter(f); n += l.length - k.length; return k; };
-    const whole = q => { const e = SY.EV[q.id]; return !e || !e.chain || !torn(e.t(S, g, q.p || {})) && !torn(e.d(S, g, q.p || {})); };
+    const whole = q => { const e = SY.EV[q.id]; return !e || !e.chain || !e.t || !torn(e.t(S, g, q.p || {})) && !torn(e.d(S, g, q.p || {})); };
     S.rel = keep(S.rel, r => !!r.n && Number.isFinite(r.age));
     S.q = keep(S.q, whole); if (S.fut) S.fut = keep(S.fut, whole);
     for (const y of S.log) y.i = keep(y.i, x => !torn(x.t));
@@ -98,7 +98,7 @@
     return n;
   };
   SY.kinFix = function (S) {
-    SY.traitInit(S);
+    SY.traitInit(S); SY.illMend(S);
     SY.mend(S);
     for (const r of of(S, 'child')) { if (r.wed && !r.sp) SY.mate(S, r); while ((r.gc || []).length < (r.gk || 0)) SY.grandkid(S, r, Math.max(0, r.age - 28 - 3 * (r.gc || []).length)); }
   };
@@ -231,6 +231,9 @@
       for (const b of S.assets.filter(SY.isProp).sort((x, y) => y.v - x.v)) if (b.v <= left) { left -= b.v; const c = JSON.parse(JSON.stringify(b)); delete c.u; delete c.let; delete c.ry; N.assets.push(c); take.push(b.n); }
       if (a >= 18) N.cash += Math.round(left); else N.inv.dep += Math.round(left);
     }
+
+    /* nhà đất cha mẹ đã cho khi còn sống thì vốn là của người này rồi */
+    if (kid) for (const x of S.gave || []) if (x.id === r.id && !x.sold) { const c = JSON.parse(JSON.stringify(x.a)); delete c.u; delete c.let; delete c.ry; N.assets.push(c); log(N, X('{n} đã đứng tên bạn từ trước.', 'Your {m} has been in your name for some time.', { n: c.n[0], m: SY.low(c.n)[1] }), 'money'); }
 
     /* mở sổ */
     const who = S.me.sex === 'M' ? ['Bố bạn', 'Your father'] : ['Mẹ bạn', 'Your mother'], old = kid ? who : S.me.sex === 'M' ? ['Ông bạn', 'Your grandfather'] : ['Bà bạn', 'Your grandmother'];

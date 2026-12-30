@@ -83,7 +83,7 @@
   const gap = (S, s, lv) => SY.osScore(S, lv) - NEED[s.b] - (s.h || 0) + (lv === 'dh' ? 0 : 0.4) + ((S.fl.ielts || 0) - SY.osIelts(s, lv)) * 0.25;
   SY.osOdds = (S, s, lv) => S.fl.ielts && S.fl.ielts >= SY.osIelts(s, lv) ? clamp(1 / (1 + Math.exp(-gap(S, s, lv) * 1.7)), 0.01, 0.96) : 0;
   /* học bổng chính phủ: chỉ những điều kiện ghi "nguồn" trong mục Nguồn số liệu là thật; thời gian làm việc hai năm và ngưỡng điểm là thông số trò chơi */
-  const exp = S => S.hist.reduce((a, h) => a + (h.k === 'star' || (h.k === 'os' && !h.w) ? 0 : (h.z === null || h.z === undefined ? S.age : h.z) - h.a), 0);
+  const exp = S => S.hist.reduce((a, h) => a + (['star', 'sport', 'farm'].includes(h.k) || (h.k === 'os' && !h.w) ? 0 : (h.z === null || h.z === undefined ? S.age : h.z) - h.a), 0);
   SY.OSG = {
     che: { t: ['Học bổng Chevening', 'Chevening scholarship'], c: ['uk'], lv: ['ths'], xp: 2, back: 1, z: 1.9 },
     aas: { t: ['Học bổng Chính phủ Úc', 'Australia Awards'], c: ['au'], lv: ['ths'], xp: 2, back: 1, z: 1.7 },
@@ -153,7 +153,7 @@
   SY.osGo = function (S, o, me) {
     if (me !== undefined) S.fl.osme = me ? 1 : 0;
     if (!o || SY.osGoOff(S, o)) return null;
-    const s = U[o.sc], C = SY.OSC[s.c]; if (S.job) SY.leaveJob(S, 'switch'); if (S.star && S.star.ft) SY.starPart(S, 1);
+    const s = U[o.sc], C = SY.OSC[s.c]; if (S.job) SY.leaveJob(S, 'switch'); if (S.star && S.star.ft) SY.starPart(S, 1); if (S.sp && !S.sp.end && S.sp.ft) SY.spStop(S, 1); if (S.sp && S.sp.co) SY.spCoachEnd(S, 1); if (S.farm) SY.farmStop(S, 1);
     S.edu.uni = null; S.edu.voc = null; S.edu.pg = null; SY.docStop(S); if (S.edu.lv !== 'done') S.edu.lv = 'done';
     S.abroad = { st: 1, sc: o.sc, ct: s.c, lv: o.lv, f: o.f, y: 0, len: SY.osLen(s, o.lv), gs: [], sch: o.sch || 0, gov: o.gov || 0, pt: 0, short: 0, me: SY.osMe(S) };
     S.hist.push({ k: 'os', sc: o.sc, lv: o.lv, a: S.age, z: null }); S.abroad.h = S.hist.length - 1; S.fl.os = []; S.fl.osn = (S.fl.osn || 0) + 1; delete S.fl.retake;

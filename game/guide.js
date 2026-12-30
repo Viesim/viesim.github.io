@@ -9,6 +9,14 @@
   const corp = S => SY.isCorp(S), uni = S => !!S.edu.uni, co = S => SY.allBiz(S).some(b => b.k === 'cty'), sing = S => !!(S.star && S.star.sing), tik = S => !!(S.star && S.star.tik), lec = S => SY.isLec(S), state = S => !!S.job && ['civil', 'army', 'police'].includes(S.job.k);
   /* [tuổi từ, tuổi đến, gợi ý, đang ở đúng chỗ để làm (được xếp lên trước)] */
   const G = SY.GOALS = {
+    tuyenqg: [8, 34, ['Theo nghiệp thể thao từ nhỏ, mở mục Thể thao trong Học và việc', 'Take up a sport young: open Sport under School, work'], S => !S.sp || !S.sp.end],
+    vangsea: [14, 34, ['Lên đội tuyển rồi giành vàng ở SEA Games, tổ chức vào năm lẻ', 'Make the national team, then win gold at the SEA Games, held in odd years'], S => SY.spOn(S)],
+    olympic: [16, 36, ['Trình độ thể thao trên 88 mới có cơ hội thật ở Olympic', 'You need a sporting level above 88 for a real chance at the Olympics'], S => SY.spOn(S)],
+    xuatngoai: [18, 36, ['Cầu thủ giỏi được đội Thái Lan, Hàn Quốc, Nhật Bản, châu Âu mời', 'Good players get offers from Thailand, Korea, Japan and Europe'], S => SY.spOn(S)],
+    top100: [17, 36, ['Đánh quần vợt hoặc cầu lông chuyên nghiệp', 'Play tennis or badminton professionally'], S => SY.spOn(S) && ['tn', 'bm'].includes(S.sp.s)],
+    hlvtruong: [28, 66, ['Giải nghệ rồi làm huấn luyện viên. Có bằng thì vào nghề ở nấc cao hơn', 'Retire, then coach. A licence starts you higher up'], S => !!S.sp && !!S.sp.end],
+    typhunong: [22, 76, ['Làm nông với diện tích lớn, đúng năm được giá', 'Farm a large area in a year of high prices'], S => !!S.farm],
+    khoiung: [30, 95, ['Tầm soát để thấy sớm, chữa đủ năm năm', 'Screen early, then complete five years of treatment'], S => (S.ill || []).some(x => x.id === 'k' && x.k && !x.ok)],
     hsg: [14, 17, ['Lớp 11, 12, học lực trên 70: vào Hoạt động, mục Học hành', 'In grades 11 and 12 with learning above 70: Activities, Learning'], S => !!S.edu.grade],
     olyqt: [15, 18, ['Có giải quốc gia rồi mới được gọi đi thi quốc tế', 'Win a national prize first, then you may be called up'], S => !!S.fl.hsg],
     ioai: [15, 18, ['Giỏi Toán và học lực cao khi còn học cấp ba', 'Be good at maths with high learning while in high school'], S => !!S.edu.grade],
@@ -69,12 +77,18 @@
     if (!S.alive || S.age < 6 || held(S)) return [];
     const out = [], add = (k, w, l, s, a, v) => out.push({ k, w, l, s, a, v }), acts = SY.acts(S), can = id => { const a = acts.find(x => x.id === id); return a && !a.off ? a : null; }, near = S.rel.filter(r => r.alive), spare = S.cash + S.inv.dep, grown = S.age >= 18;
     const debt = S.loans.reduce((t, l) => t + l.bal, 0);
+    { const x = (S.ill || []).find(q => q.k && !q.ok && !q.tx); if (x && grown) add('benh', 99, X('Chữa {n}', 'Treat your {n}', { n: SY.low(SY.illName(x)) }), ['Bệnh nặng lên mỗi năm nếu không chữa', 'It gets worse every year it is left alone'], 'open', 'ill'); }
+    if (S.sp && !S.sp.end && S.sp.of.length) add('sport', 93, X('{n} đội muốn ký với bạn', '{n} teams want to sign you', { n: String(S.sp.of.length) }), ['Lời mời chỉ còn trong năm nay', 'The offers are open this year only'], 'open', 'sport'); else if (SY.spOn(S) && SY.spLeft(S) > 1 && !S.jail && !S.mil && !S.abroad) add('sport', 71, X('Tập {n}', 'Train for {m}', { n: SY.low(SY.spName(S.sp))[0], m: SY.low(SY.spName(S.sp))[1] }), X('Còn {n} lượt tập năm nay', '{n} training moves left this year', { n: String(SY.spLeft(S)) }), 'open', 'sport');
+    if (S.farm && SY.farmLeft(S) > 1 && !SY.farmOff(S)) add('farm', 69, ['Chăm ruộng vườn', 'Tend the farm'], X('Còn {n} lượt việc đồng năm nay', '{n} farm moves left this year', { n: String(SY.farmLeft(S)) }), 'open', 'farm');
+    if (S.big && grown) add('big', 73, SY.SHOCK[S.big.k].t, ['Xem năm nay giá cả, việc làm đổi ra sao', 'See what it does to prices and jobs this year'], 'open', 'money');
+    if (grown && !SY.hiOf(S).r && can('bhyt')) add('bhyt', 76, ['Mua bảo hiểm y tế', 'Buy health insurance'], ['Bạn đang không có thẻ. Một ca bệnh nặng sẽ phải tự trả hết', 'You have none. A serious illness would be entirely on you'], 'do', 'bhyt');
+    if (S.age >= 40 && S.age % 2 === 0 && can('tamsoat')) add('tamsoat', 57, ['Tầm soát ung thư', 'Get screened for cancer'], ['Thấy sớm thì rẻ hơn và dễ chữa hơn', 'Found early, it is cheaper and easier to treat'], 'do', 'tamsoat');
     if (S.st.hp < 45 && can('kham')) add('kham', 100, ['Đi khám sức khỏe', 'Get a health check'], X('Sức khỏe chỉ còn {n}', 'Your health is down to {n}', { n: String(Math.round(S.st.hp)) }), 'do', 'kham');
     else if (S.st.hp < 60 && can('gym') && !S.fl.gym) add('gym', 60, ['Chăm sức khỏe', 'Look after your health'], X('Sức khỏe đang là {n}', 'Your health is at {n}', { n: String(Math.round(S.st.hp)) }), 'open', 'act|hp');
     if (S.st.joy < 40) add('joy', 95, ['Làm gì đó cho vui', 'Do something fun'], X('Tinh thần chỉ còn {n}', 'Your mood is down to {n}', { n: String(Math.round(S.st.joy)) }), 'open', 'act|fun');
     if (grown && S.cash < 0) add('no', 98, ['Xem lại chi tiêu', 'Look at your spending'], ['Bạn đang tiêu quá số tiền mình có', 'You are spending more than you have'], 'open', 'money');
     else if (grown && debt > 0 && debt > SY.netWorth(S) && debt > 5e7) add('no', 62, ['Xem các khoản nợ', 'Look at your debts'], X('Tổng nợ {v}, lớn hơn tài sản ròng', 'You owe {v}, more than your net worth', { v: M(debt) }), 'open', 'money');
-    const idle = grown && !S.job && !S.biz && !S.ret && !SY.starFt(S) && SY.canWork(S) && S.age < SY.LAW.retire[S.me.sex];
+    const idle = grown && !S.job && !S.biz && !S.ret && !SY.selfWork(S) && SY.canWork(S) && S.age < SY.LAW.retire[S.me.sex];
     if (idle) add('viec', 97, ['Xem bảng tuyển dụng', 'See the job board'], ['Bạn đang không có việc làm', 'You have no job right now'], 'open', 'jobs|emp');
     if (S.job && !S.ret && (SY.isCorp(S) || SY.isUnit(S))) { const n = SY.rungNext(S), miss = n ? n.c.filter(c => !c.ok).length : 9; if (n && miss <= 1) add('thang', miss ? 58 : 78, X('Tiến lên {t}', 'Move up to {t}', { t: SY.low(n.t) }), miss ? ['Còn thiếu một điều kiện', 'One condition to go'] : ['Đã đủ điều kiện, xem cách tăng khả năng', 'You meet the conditions; see how to raise your odds'], 'open', 'ladder'); }
     const fresh = acts.filter(a => a.fresh && !a.off && !LAWLESS.includes(a.cat) && !NOTIP.includes(a.id)); if (fresh.length) add('moi', 85, X('{n} hoạt động mới mở ở tuổi {a}', '{n} new activities at age {a}', { n: String(fresh.length), a: String(S.age) }), [fresh.slice(0, 3).map(a => a.l[0]).join(', '), fresh.slice(0, 3).map(a => a.l[1]).join(', ')], 'open', 'act|top');

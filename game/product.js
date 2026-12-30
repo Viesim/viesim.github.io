@@ -55,7 +55,7 @@
     const rev = sold * p + ord * D.pp, mkc = MKC[pd.mk] * (1 - v), cost = c * (made + 0.25 * over - 0.4 * waste), fixed = 1 - v - mar;
     return { dem, made, sold, ord, waste, rev, mkc, late: D.vol - ord, miss: Math.max(0, dem - sold), pro: rev - cost - mkc - fixed - D.fee, inc: c * made };
   };
-  SY.rev0 = (S, b) => b.cap * SY.bizT(b).turn * b.g * (0.8 + b.q / 250) * SY.clinicK(S, b);
+  SY.rev0 = (S, b) => b.cap * SY.bizT(b).turn * b.g * (0.8 + b.q / 250) * SY.clinicK(S, b) * SY.shockBiz(S, b);
   /* phần doanh thu phải nộp thuế tiêu thụ đặc biệt */
   const sctK = b => { const r = SY.bizT(b).sct || 0; return r / (1 + r); };
   /* dự báo cho màn hình: theo sức khỏe và quy mô hiện tại, chưa trừ thuế, lãi vay */

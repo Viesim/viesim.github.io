@@ -30,7 +30,7 @@ function params(e, S) {
 
 test('there are at least 60 family questions, about half of them sequels, and sequels are never drawn at random', () => {
   const q = ST.filter(e => e.c), ch = q.filter(e => e.chain); assert.ok(q.length >= 60, q.length + ''); assert.ok(ch.length >= 25);
-  for (let s = 1; s <= 60; s++) { const S = rich(44); S.rel[1].alive = false; S.r = s * 7919; SY.ageUp(S); for (const x of S.q) assert.ok(!SY.EV[x.id].chain, x.id + ' drawn at random'); }
+  for (let s = 1; s <= 60; s++) { const S = rich(44); S.rel[1].alive = false; S.r = s * 7919; SY.ageUp(S); for (const x of S.q) assert.ok(!SY.EV[x.id].chain || /^(bg|ill)_/.test(x.id), x.id + ' drawn at random'); }
 });
 test('every answer of every story: clean text in both languages, a save that survives JSON, sequels that exist', () => {
   let n = 0; const met = new Set();

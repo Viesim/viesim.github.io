@@ -158,6 +158,7 @@
     if (!S.star || !S.star[w] || S.star.ft === w || SY.starOff(S) || S.q.length || S.age < 18 || !SY.canWork(S)) return null;
     if (S.star.ft) SY.starPart(S, 1);
     if (S.job) SY.leaveJob(S, 'quit');
+    if (S.sp && !S.sp.end && S.sp.ft) SY.spStop(S, 1); if (S.sp && S.sp.co) SY.spCoachEnd(S, 1); if (S.farm && S.farm.ft) SY.farmPart(S, 1);
     S.star.ft = w; S.hist.push({ k: 'star', w, a: S.age, z: null }); S.star.h = S.hist.length - 1;
     const t = w === 'sing' ? ['Bạn nói với cả nhà rằng từ nay đi hát là nghề chính. Bữa cơm im lặng, chỉ có tiếng quạt.', 'You tell your family that singing is now your job. Dinner is silent except for the fan.'] : ['Bạn ghi vào mục nghề nghiệp: TikToker. Nhân viên ngân hàng gõ lại thành "tự do".', 'Under occupation you write: TikToker. The bank clerk types "freelance".'];
     log(S, t, 'work'); return { t };

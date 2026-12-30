@@ -78,6 +78,19 @@ function play(seed, mode, opt) {
     if (!SY.starOff(S)) { if (!S.star && S.age < 40 && R() < (mode === 'random' ? 0.04 : 0.008)) checkText((SY.starStart(S, R() < 0.5 ? 'sing' : 'tik') || {}).t, 'star');
       if (S.star) { stat.star = 1; const w = S.star.tik ? 'tik' : 'sing'; if (!S.star.ft && R() < 0.1) checkText((SY.starFull(S, w) || {}).t, 'full'); for (let n = 0; n < SY.starCap(S); n++) { const l = SY.starActs(S, w); l.forEach(a => { checkText(a.l, a.id); checkText(a.s, a.id); checkText(a.off, a.id); }); const k = l.filter(a => !a.off && (mode === 'random' || !a.x)); if (k.length && !S.q.length) { const r = SY.doStar(S, w, k[pickI(k.length)].id); if (r) checkText(r.t, 'star'); drain(); if (!S.alive || !S.star || SY.starOff(S)) break; } } if (S.star && S.star.ft && R() < 0.05) SY.starPart(S); } }
     if (!S.alive) break;
+    /* a life in sport */
+    if (!S.sp && !S.q.length) { const ks = Object.keys(SY.SPK).filter(k => !SY.spStartOff(S, k)); if (ks.length && R() < (mode === 'random' ? 0.12 : 0.012)) checkText((SY.spStart(S, ks[pickI(ks.length)]) || {}).t, 'sport'); }
+    if (S.sp) { stat.sport = 1; const s = S.sp;
+      if (s.of.length && R() < 0.7) { const i = s.of.findIndex(o => !SY.spTakeOff(S, o)); if (i >= 0 && (mode === 'random' || !S.job || S.age < 23)) { const r = SY.spSign(S, i); if (r) { checkText(r.t, 'spSign'); stat.signed = 1; } } }
+      if (SY.SPCIR[s.s] && !s.ft && R() < 0.15 && s.sk > 55) checkText((SY.spPro(S) || {}).t, 'spPro'); if (SY.SPCIR[s.s] && s.ft) { const C = SY.SPCIR[s.s]; let b = 0; C.forEach((c, i) => { if (SY.spPrize(s, i) - c.c > SY.spPrize(s, b) - C[b].c) b = i; }); checkText((SY.spCir(S, b) || {}).t, 'spCir'); }
+      for (let n = SY.spOn(S) ? SY.spLeft(S) : 0; n > 0; n--) { const l = SY.spActs(S); l.forEach(a => { checkText(a.l, a.id); checkText(a.s, a.id); checkText(a.off, a.id); }); const k = l.filter(a => !a.off); if (!k.length || S.q.length) break; const r = SY.doSp(S, k[pickI(k.length)].id); if (r) checkText(r.t, 'doSp'); }
+      if (s.end && !s.co && !S.job && R() < 0.2) checkText((SY.spCoach(S) || {}).t, 'coach'); checkText(SY.spLine(S), 'spLine'); checkText(SY.nowLine(S), 'now'); drain(); }
+    /* farming */
+    if (!S.farm && !S.q.length && !SY.farmOff(S) && S.age < 70 && R() < (mode === 'random' ? 0.05 : S.fam.q <= 3 && !S.job ? 0.03 : 0.004)) { const l = SY.CROPS.filter(c => SY.farmAt(c, S.me.p)); const r = SY.farmStart(S, l[pickI(l.length)], [0.5, 1, 2, 3][pickI(4)]); if (r) checkText(r.t, 'farm'); }
+    if (S.farm) { stat.farm = 1; if (!S.job && !S.farm.ft && R() < 0.5) checkText((SY.farmFull(S) || {}).t, 'farmFull'); for (let n = SY.farmLeft(S); n > 0 && S.farm; n--) { const l = SY.farmActs(S); l.forEach(a => { checkText(a.l, a.id); checkText(a.s, a.id); checkText(a.off, a.id); }); const k = l.filter(a => !a.off); if (!k.length || S.q.length) break; const r = SY.doFarm(S, k[pickI(k.length)].id); if (r) checkText(r.t, 'doFarm'); }
+      if (S.farm && R() < 0.05) SY.farmSell(S, ['lai', 'htx', 'xk'][pickI(3)]); if (S.farm && S.farm.n > 4 && S.farm.sum < 0 && R() < 0.3) checkText(SY.farmStop(S).t, 'farmStop'); drain(); }
+    if (S.big) stat['big_' + S.big.k] = 1;
+    if (!S.alive) break;
     if (mode === 'civil' && S.job && S.job.k !== 'civil' && S.age < 32) for (let i = 0; i < SY.civilBoard(S).length && S.job.k !== 'civil'; i++) { SY.startCivil(S, i); drain(); }
     if (S.job && S.job.k === 'civil') for (const a of SY.civilActs(S)) if (!a.off && (mode === 'civil' || R() < 0.3)) SY.doCivil(S, a.id);
     if (SY.isLec(S)) for (let n = 0; n < 3; n++) { const l = SY.schActs(S); l.forEach(a => { checkText(a.l, a.id); checkText(a.s, a.id); checkText(a.off, a.id); }); SY.schChecks(S).forEach(c => checkText(c.t, 'sch')); const k = l.filter(a => !a.off); if (k.length && R() < 0.6) { const r = SY.doSch(S, k[pickI(k.length)].id); if (r) checkText(r.t, 'sch'); drain(); if (!S.alive || !SY.isLec(S)) break; } }

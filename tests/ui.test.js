@@ -22,7 +22,7 @@ test('suggestions and goals change nothing, repeat the same answer, and lead som
 });
 test('every milestone has a goal with a hint, and nothing illegal or addictive is ever suggested', () => {
   assert.deepEqual(Object.keys(SY.GOALS).sort(), Object.keys(SY.ACH).sort()); for (const k in SY.GOALS) { const [a, z, h] = SY.GOALS[k]; assert.ok(a <= z && h.length === 2 && h[0] && h[1], k); }
-  for (const age of [18, 25, 40]) { const S = SY.create({ seed: 4 }); S.age = age; S.q = []; S.edu.grade = 0; S.edu.lv = 'done'; S.cash = 1e9; S.log = [{ a: age, y: 2026 + age, i: [] }]; UI.S = S; UI.pan = { id: 'act', v: 'top' }; UI.draw(); const ids = buttons(over()).map(b => b.v || ''); assert.ok(!ids.some(v => /^(x_|d_|t_)|veso|thammy/.test(v.replace('actopt|', ''))), ids.join()); UI.pan = { id: 'act', v: 'law' }; UI.draw(); assert.ok(buttons(over()).some(b => /^d_/.test(b.v))); }
+  UI.res = null; for (const age of [18, 25, 40]) { const S = SY.create({ seed: 4 }); S.age = age; S.q = []; S.edu.grade = 0; S.edu.lv = 'done'; S.cash = 1e9; S.log = [{ a: age, y: 2026 + age, i: [] }]; UI.S = S; UI.pan = { id: 'act', v: 'top' }; UI.draw(); const ids = buttons(over()).map(b => b.v || ''); assert.ok(!ids.some(v => /^(x_|d_|t_)|veso|thammy/.test(v.replace('actopt|', ''))), ids.join()); UI.pan = { id: 'act', v: 'law' }; UI.draw(); assert.ok(buttons(over()).some(b => /^d_/.test(b.v))); }
   UI.S = UI.pan = null;
 });
 test('entering university full time ends a full-time job', () => {

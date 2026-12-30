@@ -221,13 +221,13 @@
     S.xp[o.id] = (S.xp[o.id] || 0) + 1; (S.top = S.top || {})[o.id] = Math.max(S.top[o.id] || 0, j.lv);
     if (j.k === 'gig') { j.gross = Math.round(j.gross * (0.94 + rnd(S) * 0.13) / 1e5) * 1e5; return; }
     /* tăng lương thực tế */
-    let r = -0.005 + (j.perf - 45) / 900 + rnd(S) * 0.02;
+    let r = SY.shockK(S, 'raise') - 0.005 + (j.perf - 45) / 900 + rnd(S) * 0.02;
     const top = range(o, j.lv, j.e).r[1] * (j.lv > 4 ? SY.payK(SY.prov(S)) : 0.95) * SY.docK(S, o, j.lv);
     if (j.gross > top) r = Math.min(r, 0);
     j.gross = Math.round(j.gross * (1 + r) / 1e5) * 1e5;
     SY.climb(S);                                     // thăng tiến: career.js
     /* mất việc */
-    const risk = ({ private: 0.022, fdi: 0.018, soe: 0.005 }[j.k] || 0.02) + (j.lv > 4 ? 0.015 : 0);   // ghế cao dễ bị thay hơn
+    const risk = SY.shockK(S, 'lay') * ({ private: 0.022, fdi: 0.018, soe: 0.005 }[j.k] || 0.02) + (j.lv > 4 ? 0.015 : 0);   // năm khó khăn chung: shock.js; ghế cao dễ bị thay hơn
     if (chance(S, risk + (j.perf < 28 ? 0.25 : j.lv > 4 && j.perf < 45 ? 0.15 : 0) + (S.age > 50 ? 0.01 : 0))) {
       const fired = j.perf < 28;
       log(S, X(fired ? '{e} chấm dứt hợp đồng vì bạn không hoàn thành công việc.' : '{e} cắt giảm nhân sự và bạn có tên trong danh sách.', fired ? '{e} ends your contract for poor performance.' : '{e} cuts staff and your name is on the list.', { e: SY.empName(j) }), 'work');
@@ -244,7 +244,7 @@
     /* từng giữ chức lãnh đạo: Thông tư 80/2021/TT-BQP đặt 12 tháng cho sĩ quan từ cấp lữ đoàn; trò chơi dùng cùng mức cho công an và công chức lãnh đạo (giả định) */
     if (j.post || ((j.k === 'army' || j.k === 'police') && j.cp >= 4)) S.fl.postEnd = S.age;
     /* đóng dòng công việc gần nhất còn mở; dòng của cơ sở kinh doanh, sân khấu thì giữ nguyên */
-    for (let i = S.hist.length - 1; i >= 0; i--) { const h = S.hist[i]; if (h.z === null && !['hkd', 'cty', 'star', 'os', 'nt', 'abroad'].includes(h.k)) { h.z = S.age; break; } }
+    for (let i = S.hist.length - 1; i >= 0; i--) { const h = S.hist[i]; if (h.z === null && !['hkd', 'cty', 'star', 'os', 'nt', 'abroad', 'sport', 'farm'].includes(h.k)) { h.z = S.age; break; } }
     S.job = null; S.lastJob = { k: j.k, o: j.o, a: S.age };
     if ((why === 'laid' || why === 'fired' || why === 'quit') && S.si.un >= 12 && !['civil', 'army', 'police'].includes(j.k)) {
       const d = law.dole(S.si.unBase || 0, S.si.un, SY.prov(S).zone);

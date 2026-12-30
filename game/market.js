@@ -61,7 +61,7 @@
      Mỗi mã đi theo z nhân với độ nhạy, cộng phần riêng v (tin tức nằm trong đó) co lại 20% mỗi năm: mã rẻ hơn P/E thường lệ nhỉnh hơn đôi chút */
   SY.marketYear = function (S) {
     const E = SY.market(S), A = SY.ECO.stock, n = E.ix.length, z0 = E.z;
-    E.z = Math.max(-1.6, z0 * 0.9 + A[1] * rn(S)); E.nw = []; E.off = [];
+    E.z = Math.max(-1.6, z0 * 0.9 + A[1] * rn(S) + SY.shockK(S, 'z')); E.nw = []; E.off = [];
     const rs = Math.max(-0.65, Math.exp(E.z - z0 + A[0]) - 1 + YLD);
     E.ix.push(Math.round(IX0 * Math.exp(A[0] * n + E.z)));
     for (const c of C) {

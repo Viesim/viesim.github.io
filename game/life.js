@@ -198,7 +198,8 @@
     o.veh = S.assets.reduce((s, a) => s + SY.upkeep(a), 0);
     /* học hoặc làm ở nước ngoài: phần ăn ở của mình đã tính trong chi phí bên đó, ở nhà chỉ còn vợ chồng con cái chưa đi cùng */
     if (S.abroad || S.yr.away) { const f = S.abroad && S.abroad.fam; o.live = Math.round(o.live * (sp && !f ? 0.42 : 0)); if (f || !sp && !o.kids) o.rent = 0; if (f) o.kids = 0; }
-    o.total = o.live + o.rent + o.kids + o.sup + o.veh;
+    SY.eldCosts(S, o);
+    o.total = o.live + o.rent + o.kids + o.sup + o.veh + o.care;
     return o;
   }
   SY.costs = costs;
@@ -219,7 +220,7 @@
     if (lets) { const t = Math.max(0, lets - 1e9) * 0.05; if (S.age < 18) S.inv.dep += Math.round(lets - t); else S.cash += Math.round(lets - t); S.tot.tax += Math.round(t); led.inc += lets; }
     if (S.inv.gold > 0) S.inv.gold = Math.round(S.inv.gold * (1 + rg));
     for (const a of S.assets) {
-      if (SY.isProp(a)) a.v = Math.round(a.v * (1 + 0.018 + SY.zoneVol(a) * rn(S)));
+      if (SY.isProp(a)) a.v = Math.round(a.v * (1.018 + SY.zoneVol(a) * rn(S)) * (a.noxh ? 1 : S.pg || 1));
       else a.v = Math.round(a.v * (a.k === 'car' ? 0.87 : 0.88));
       a.y = (a.y || 0) + 1;
     }
@@ -227,11 +228,11 @@
   SY.assetYear = assetYear;
 
   function moneyYear(S) {
-    const g = G(S), adult = S.age >= 19 && !S.edu.uni && !S.mil && !S.jail && S.edu.lv !== 'voc' && (S.job || S.biz || S.ret || S.fl.moved || S.age >= 23 || g.spouse);
-    const led = { inc: S.star && S.star.last && S.star.last.a === S.age ? Math.max(0, S.star.last.net) : 0, out: 0, items: [] };
+    const g = G(S), adult = S.age >= 19 && !S.edu.uni && !S.mil && !S.jail && S.edu.lv !== 'voc' && (S.job || S.biz || S.ret || SY.selfWork(S) || S.fl.moved || S.age >= 23 || g.spouse);
+    const led = { inc: (S.star && S.star.last && S.star.last.a === S.age ? Math.max(0, S.star.last.net) : 0) + [S.sp, S.farm].reduce((n, x) => n + (x && x.last && x.last.a === S.age ? Math.max(0, x.last.net) : 0), 0), out: 0, items: [] };
     assetYear(S, led);
     if (adult) {
-      const c = costs(S), sp = g.spouse;
+      const c = costs(S), sp = g.spouse; c.med = S.yr.med || 0; led.out += c.med;
       if (sp && sp.net && !(S.abroad && S.abroad.fam)) { S.cash += sp.net; led.inc += sp.net; }
       S.cash -= c.total; led.out += c.total; led.c = c;
       S.lastCost = c;
@@ -288,13 +289,13 @@
   SY.expHp = expHp;
   function healthYear(S) {
     const f = S.fl;
-    const t = expHp(S.age) + (f.gym ? 6 : 0) - (f.smoke ? 9 : 0) - (f.drink ? 5 : 0) - SY.scar(S) - (S.eff === 2 && (S.job || S.biz) ? 3 : 0) - (f.chronic ? (f.treat ? 3 : 9) : 0) + (S.life === 3 ? 1 : S.life === 1 ? -2 : 0);
+    const t = expHp(S.age) + (f.gym ? 6 : 0) - (f.smoke ? 9 : 0) - (f.drink ? 5 : 0) - SY.scar(S) - (S.eff === 2 && (S.job || S.biz) ? 3 : 0) - SY.illHp(S) + (S.life === 3 ? 1 : S.life === 1 ? -2 : 0);
     S.st.hp = clamp(S.st.hp + (t - S.st.hp) * 0.22 + rn(S) * 2, 1);
     const g = G(S);
     const fam = S.rel.filter(r => r.alive && r.role !== 'friend');
     const cl = fam.length ? fam.reduce((s, r) => s + r.c, 0) / fam.length : 35;
     const tj = 56 + (cl - 58) * 0.22 + (g.partner ? 4 : S.age > 27 ? -3 : 0) + (g.kids.length ? 3 : 0) + [-6, 0, 5][S.life - 1] * (S.age >= 22 ? 1 : 0)
-      - (S.eff === 2 ? 6 : 0) + (S.eff === 0 ? 3 : 0) - (S.fl.broke ? 9 : 0) + (S.st.hp - 60) * 0.12 + (S.job && S.age > 21 ? 2 : S.age > 24 && S.age < 60 && !S.biz && !S.edu.uni && !SY.starFt(S) && !(S.abroad && S.abroad.st) ? -8 : 0) + SY.fameJoy(S);
+      - (S.eff === 2 ? 6 : 0) + (S.eff === 0 ? 3 : 0) - (S.fl.broke ? 9 : 0) + (S.st.hp - 60) * 0.12 + (S.job && S.age > 21 ? 2 : S.age > 24 && S.age < 60 && !S.biz && !S.edu.uni && !SY.selfWork(S) && !(S.abroad && S.abroad.st) ? -8 : 0) + SY.fameJoy(S) - SY.illJoy(S);
     S.st.joy = clamp(S.st.joy + (tj - S.st.joy) * 0.3 + rn(S) * 4);
     SY.traitYear(S);                         // uy tín, nhan sắc, nổi tiếng: trait.js
     if (S.age > 45) S.st.iq = clamp(S.st.iq - (S.age > 68 ? 0.7 : 0.15));
@@ -302,8 +303,8 @@
 
   const CAUSE = [
     { id: 'tim', t: ['bệnh tim mạch', 'heart disease'], w: a => a < 35 ? 0.6 : 2 + a / 18 },
-    { id: 'dotquy', t: ['đột quỵ', 'a stroke'], w: a => a < 35 ? 0.4 : 2.4 + a / 14 },
-    { id: 'ungthu', t: ['ung thư', 'cancer'], w: a => a < 30 ? 0.5 : a < 75 ? 5 : 3.5 },
+    { id: 'dotquy', t: ['đột quỵ', 'a stroke'], w: a => a < 35 ? 0.2 : 0.6 + a / 40 },
+    { id: 'ungthu', t: ['ung thư phát hiện quá muộn', 'cancer found too late'], w: a => a < 30 ? 0.4 : 1.2 },
     { id: 'phoi', t: ['bệnh phổi mạn tính', 'chronic lung disease'], w: a => a < 50 ? 0.2 : 2.2 },
     { id: 'tieuduong', t: ['biến chứng tiểu đường', 'complications of diabetes'], w: a => a < 40 ? 0.1 : 1.5 },
     { id: 'gan', t: ['bệnh gan', 'liver disease'], w: a => a < 30 ? 0.1 : 1.2 },
@@ -312,10 +313,13 @@
   ];
   SY.ACC = 0.25;
   const NEAR = [['Một vụ va chạm suýt lấy mạng bạn. Mũ bảo hiểm vỡ đôi, còn bạn thì không.', 'A crash nearly kills you. Your helmet splits in two. You do not.'], ['Xe tải mất phanh dừng cách bạn nửa mét. Bạn ngồi bên đường mười phút mới đứng dậy được.', 'A truck with no brakes stops half a metre away. It takes you ten minutes to stand up again.'], ['Bạn trượt xe ngày mưa, xây xát và lành lại. Từ đó bạn đi chậm hơn hẳn.', 'You skid in the rain, get scraped and heal. After that you ride a good deal slower.']];
+  /* phần tử vong vì bệnh nặng đã tính riêng ở ill.js, nên tử vong chung giảm đi từng ấy */
+  SY.MORTI = (a, s) => (a < 35 ? 0.95 : a < 50 ? 0.7 : 0.6) * (s === 'M' ? 1.18 : 1);
   function mortality(S) {
     if (S.age < 6) return;                      // trò chơi không mô phỏng tử vong dưới 6 tuổi
+    if (SY.illDeath(S)) return;
     const k = clamp(Math.exp((expHp(S.age) - S.st.hp) / 17), 0.3, 9);
-    if (chance(S, Math.min(0.95, qAge(S.age, S.me.sex) * SY.MORT[S.me.sex] * k))) {
+    if (chance(S, Math.min(0.95, qAge(S.age, S.me.sex) * SY.MORT[S.me.sex] * k * SY.MORTI(S.age, S.me.sex)))) {
       const c = wpick(S, CAUSE, x => x.w(S.age) * (x.id === 'phoi' && S.fl.smoke ? 3 : x.id === 'gan' && S.fl.drink ? 3 : 1));
       /* phần lớn tai nạn đáng ra chết người chỉ còn là một lần thoát nạn: trò chơi cố ý để đời người dài hơn */
       if (c.id === 'giaothong' && !chance(S, SY.ACC)) { S.st.hp = clamp(S.st.hp - 5, 1); S.st.joy = clamp(S.st.joy - 4); log(S, pick(S, NEAR), 'hp'); return; }
@@ -384,13 +388,15 @@
     S.log.push({ a: S.age, y: S.year, i: [] });
     agePeople(S);
     if (S.age < 12 && !S.fl.noSib) SY.maybeSibling(S);
+    SY.shockYear(S);
     SY.schoolYear(S);
     SY.marketYear(S);
     SY.workYear(S);
     SY.docYear(S);
-    SY.starYear(S);
+    SY.starYear(S); SY.sportYear(S); SY.farmYear(S);
+    SY.illYear(S, G(S));
     if (S.age >= 18) moneyYear(S); else SY.pocket(S);
-    SY.familyYear(S);
+    SY.familyYear(S); SY.eldYear(S, G(S));
     SY.sinYear(S);
     healthYear(S);
     mortality(S);

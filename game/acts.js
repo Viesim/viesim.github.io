@@ -12,7 +12,7 @@
 
   add({ id: 'kham', cat: 'hp', a: [6, 110], l: ['Khám sức khỏe định kỳ', 'Annual health check'], s: ['Miễn phí một lần mỗi năm', 'Free once a year'], f: (S, g) => {
     S.fl.check = S.age;
-    if (S.age > 35 && !S.fl.chronic && S.st.hp < SY.expHp(S.age) - 4 && g.chance(0.45)) { S.fl.chronic = S.age; S.fl.treat = 1; g.fx({ joy: -5 }); return ['Bác sĩ phát hiện huyết áp cao và kê thuốc uống hằng ngày. May là phát hiện sớm.', 'The doctor finds high blood pressure and prescribes daily pills. Lucky it was caught early.']; }
+    if (SY.illCheck(S).length) { g.fx({ joy: -3 }); return ['Bác sĩ đọc kết quả hai lần rồi mời bạn ngồi lại. May là phát hiện lúc này.', 'The doctor reads the results twice and asks you to stay. It is lucky this was found now.']; }
     g.fx({ hp: 2 }); return S.age < 18 ? ['Bạn khám sức khỏe: cao thêm, nặng thêm, sâu một cái răng.', 'Health check: taller, heavier, one bad tooth.'] : ['Kết quả khám bình thường. Bác sĩ dặn bớt mặn, bạn gật đầu.', 'All clear. The doctor says less salt; you nod.']; } });
   add({ id: 'gym', cat: 'hp', a: [10, 90], l: S => S.fl.gym ? ['Bỏ tập thể dục', 'Stop exercising'] : ['Tập thể dục đều đặn', 'Exercise regularly'], s: S => S.fl.gym ? ['Bạn đang tập đều', 'You exercise regularly now'] : ['Giữ sức khỏe tốt hơn mỗi năm', 'Better health every year'], free: 1, f: (S, g) => {
     if (S.fl.gym) { S.fl.gym = 0; g.fx({ joy: 1 }); return ['Bạn bỏ tập. Đôi giày chạy chuyển sang đi chợ.', 'You stop exercising. The running shoes now go to market.']; }
@@ -21,7 +21,6 @@
     const k = S.fl.smoke ? 'smoke' : 'drink';
     if (g.chance(0.5)) { S.fl[k] = 0; g.fx({ hp: 4, joy: -2, rep: 1 }); return k === 'smoke' ? ['Bạn bỏ được thuốc. Kẹo cao su trong túi thay cho bao thuốc.', 'You quit smoking. Chewing gum takes the place of the packet.'] : ['Bạn bỏ được rượu bia trong tuần. Hội nhậu đổi nhóm chat.', 'You stop drinking on weekdays. The drinking group makes a new chat.']; }
     g.fx({ joy: -4 }); return ['Bạn cai được hai tuần rồi quay lại. Lần sau vậy.', 'You last two weeks and then slip. Next time.']; } });
-  add({ id: 'chuabenh', cat: 'hp', a: [18, 110], if: S => S.fl.chronic && !S.fl.treat, l: ['Điều trị bệnh mạn tính', 'Treat your chronic illness'], cost: 6e6, s: ['Bảo hiểm y tế trả 80%', 'Health insurance covers 80%'], f: (S, g) => { S.fl.treat = 1; g.fx({ hp: 6 }); return ['Bạn đi khám đúng hẹn và uống thuốc đều. Chỉ số ổn định dần.', 'You keep your appointments and take your pills. The numbers settle.']; } });
   add({ id: 'ngu', cat: 'hp', a: [12, 100], l: ['Ngủ đủ, ăn đúng bữa', 'Sleep and eat properly'], s: ['Nghe dễ hơn làm', 'Easier said than done'], f: (S, g) => { g.fx({ hp: 2, joy: 2 }); return ['Bạn đi ngủ trước 11 giờ suốt nhiều tuần. Cảm giác như có siêu năng lực.', 'You are in bed by eleven for weeks. It feels like a superpower.']; } });
 
   add({ id: 'sach', cat: 'edu', a: [6, 100], l: ['Đọc sách', 'Read books'], s: ['Học lực tăng nhẹ', 'A small gain in learning'], f: (S, g) => { g.fx({ iq: S.age < 22 ? 1.6 : 0.7, joy: 1 }); return pick(S, S.age < 14 ? [['Bạn đọc hết bộ truyện tranh, rồi đọc nhầm sang cả sách lịch sử.', 'You finish the comics and drift into a history book by accident.'], ['Bạn làm thẻ thư viện. Cô thủ thư nhớ mặt bạn.', 'You get a library card. The librarian learns your face.']] : [['Bạn đọc được sáu cuốn sách, mua mười một cuốn.', 'You read six books and buy eleven.'], ['Bạn đọc sách trước khi ngủ. Trang 40 được đọc bốn lần.', 'You read before bed. Page 40 gets read four times.']]); } });
@@ -124,19 +123,21 @@
   /* ---------- shopping ---------- */
   SY.PROPMAX = 10;
   /* mã hàng của nhà đất có kèm khu vực, ví dụ "ngo@0" là nhà trong ngõ ở trung tâm */
-  const propOf = P => P.z.flatMap((z, i) => SY.PROPS.filter(x => SY.zoneSells(P, z, x)).map(x => Object.assign({}, x, { id: x.id + '@' + i, z: i, v: x.m * (x.w === 1 ? z[3] : z[4]) * (x.f || 1), e: x.e || z[x.w === 1 ? 5 : 6] })));
+  const propOf = (P, k) => P.z.flatMap((z, i) => SY.PROPS.filter(x => SY.zoneSells(P, z, x)).map(x => Object.assign({}, x, { id: x.id + '@' + i, z: i, v: x.m * (x.w === 1 ? z[3] : z[4]) * (x.f || 1) * k, e: x.e || z[x.w === 1 ? 5 : 6] })));
   SY.isProp = a => a.k === 'home' || a.k === 'land';
   const isRes = a => SY.isProp(a) && !a.farm;
   SY.zoneName = (p, z) => { const q = SY.D.prov[p].z[z]; return [q[0], q[1]]; };
   const NOXHM = P => P.big ? 25e6 : P.city ? 20e6 : 16e6;
-  const netMonth = S => { const j = S.job; if (!j) return (S.ret ? S.ret.pen : 0) + (S.biz && S.biz.last ? Math.max(0, S.biz.last.mine / 12) : 0); return law.payslip(SY.payOf(S).p).net; };
+  /* ca sĩ, vận động viên, nhà nông: lấy thu nhập năm vừa rồi chia mười hai */
+  const selfMonth = S => [SY.starFt(S) && S.star, (SY.spFt(S) || SY.spCo(S)) && S.sp, S.farm].reduce((n, x) => n + (x && x.last && x.last.a >= S.age - 1 ? Math.max(0, x.last.net / 12) : 0), 0);
+  const netMonth = S => { const j = S.job; if (!j) return (S.ret ? S.ret.pen : 0) + (S.biz && S.biz.last ? Math.max(0, S.biz.last.mine / 12) : 0) + selfMonth(S); return law.payslip(SY.payOf(S).p).net; };
   SY.netMonth = netMonth;
   SY.hhNet = S => { const sp = SY.G(S).spouse; return netMonth(S) + (sp && sp.net ? sp.net / 12 : 0); };
   const loanPay = S => S.loans.reduce((s, l) => s + law.annuity(l.bal, l.rate, Math.max(1, l.yrs)), 0);
   /* p: tỉnh muốn mua, mặc định là nơi đang sống. Nhà ở xã hội chỉ bán ở nơi mình sống */
   SY.shop = function (S, p) {
     const here = p === undefined || p === S.me.p, P = here ? SY.prov(S) : SY.D.prov[p], g = SY.G(S), hn = P.vi === 'Hà Nội';
-    return SY.GOODS.filter(x => here || !x.noxh).concat(propOf(P)).map(x => {
+    return SY.GOODS.filter(x => here || !x.noxh).concat(propOf(P, SY.propIx(S))).map(x => {
       const prop = SY.isProp(x), v = Math.round((x.noxh ? x.m * NOXHM(P) : x.v) / 1e5) * 1e5;
       const reg = Math.round(v * (prop ? LAW.houseReg : x.k === 'moto' ? (x.used ? LAW.usedMotoReg : LAW.motoReg) : x.used ? LAW.usedCarReg : (hn ? LAW.carRegHN : LAW.carReg) * (x.pick ? LAW.pickupK : 1)));
       const share = x.k === 'moto' ? 0 : x.noxh ? 0.8 : x.farm ? 0.5 : prop ? 0.7 : 0.6, yrs = x.noxh ? 25 : prop ? 20 : 6, lk = x.noxh ? 'noxh' : prop ? 'home' : 'car';
