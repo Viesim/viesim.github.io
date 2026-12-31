@@ -118,6 +118,17 @@
     return { g, rev: r(rev), good: r(rev * t.mar * (0.35 + 65 / 77)), bad: r(rev * 0.7 * 0.1), fund: r(K * 0.1) };
   };
 
+  /* nhóm để tìm cho dễ trên màn mở kinh doanh */
+  SY.BIZG = [
+    { k: 'an', t: ['Ăn uống, lưu trú', 'Food and stays'], l: ['pho', 'cafe', 'trasua', 'banhmi', 'homestay', 'nhahang', 'khachsan'] },
+    { k: 'ban', t: ['Buôn bán', 'Trade'], l: ['taphoa', 'online', 'nhathuoc', 'xuatkhau', 'logistics', 'mypham'] },
+    { k: 'dv', t: ['Dịch vụ', 'Services'], l: ['toc', 'suaxe', 'giatla', 'nail', 'thucung', 'studio', 'ruaxe', 'truyenthong', 'luhanh', 'duhoc'] },
+    { k: 'vui', t: ['Thể thao, giải trí', 'Sport and leisure'], l: ['gym', 'karaoke', 'pickle'] },
+    { k: 'cn', t: ['Công nghệ', 'Technology'], l: ['phanmem', 'ai', 'chip', 'game'] },
+    { k: 'sx', t: ['Sản xuất, nông nghiệp', 'Making and farming'], l: ['farm', 'xaydung', 'thucpham', 'maymac', 'noithat', 'dienmat', 'nongsan'] },
+    { k: 'hoc', t: ['Dạy học, y tế', 'Teaching and health'], l: ['lopthem', 'daythem', 'phongmach', 'trungtam', 'luyenthi', 'phongkham'] }
+  ];
+
   /* ---------- opening ---------- */
   SY.bizList = function (S, kind) {
     const L = kind === 'hkd' ? BIZ : CO, k = SY.costK(S.me.p), why = [], mine = SY.allBiz(S).filter(b => b.sp === undefined);

@@ -13,7 +13,7 @@
   const pc = v => Math.round(v * 100) + '%';
   const I = {
     menu: 'M4 7h16M4 12h16M4 17h16', close: 'M6 6l12 12M18 6L6 18', back: 'M15 5l-7 7 7 7', work: 'M4 8h16v11H4zM9 8V5h6v3M4 13h16', money: 'M4 6h16v12H4zM12 9.5a2.5 2.5 0 100 5 2.5 2.5 0 000-5', rel: 'M9 11a3.2 3.2 0 100-6.4A3.2 3.2 0 009 11zM3 19c0-3.4 2.6-5.5 6-5.5s6 2.1 6 5.5M16 5a3 3 0 010 6M17.5 13.8c2.2.6 3.5 2.4 3.5 5.2',
-    act: 'M5 4h14v16H5zM9 9h6M9 13h6M9 17h3', skip: 'M5 5l7 7-7 7M12 5l7 7-7 7', ok: 'M5 12.5l4.5 4.5L19 7', no: 'M7 7l10 10M17 7L7 17', plus: 'M12 5v14M5 12h14', up: 'M12 19V6M6 11l6-6 6 6', down: 'M12 5v13M6 13l6 6 6-6', sun: 'M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2', go: 'M9 5l7 7-7 7'
+    act: 'M5 4h14v16H5zM9 9h6M9 13h6M9 17h3', skip: 'M5 5l7 7-7 7M12 5l7 7-7 7', ok: 'M5 12.5l4.5 4.5L19 7', no: 'M7 7l10 10M17 7L7 17', plus: 'M12 5v14M5 12h14', up: 'M12 19V6M6 11l6-6 6 6', down: 'M12 5v13M6 13l6 6 6-6', sun: 'M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2', go: 'M9 5l7 7-7 7', down2: 'M6 9l6 6 6-6', less: 'M6 15l6-6 6 6', img: 'M4 5h16v14H4zM8.5 11a1.5 1.5 0 100-3 1.5 1.5 0 000 3zM5 18l5-5 3 3 3-3 3 3'
   };
   const ic = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${I[k]}"/></svg>`;
   const at = (a, v) => `data-a="${a}"` + (v === undefined ? '' : ` data-v="${esc(v)}"`);
@@ -21,6 +21,7 @@
   const seg = (a, list, cur, label) => `<div class="seg" role="group" aria-label="${label || ''}">${list.map(([v, l]) => `<button type="button" ${at(a, v)} aria-pressed="${v === cur}">${l}</button>`).join('')}</div>`;
   const ST = { hp: ['Sức khỏe', 'Health'], joy: ['Tinh thần', 'Mood'], iq: ['Học lực', 'Learning'], rep: ['Uy tín', 'Standing'], bea: ['Nhan sắc', 'Looks'], fame: ['Nổi tiếng', 'Fame'] }, STK = ['hp', 'joy', 'iq', 'rep', 'bea', 'fame'];
   const chips = d => { if (!d) return ''; const a = []; for (const k of STK) { const v = Math.round(d[k] || 0); if (v) a.push(`<span class="chip ${v > 0 ? 'ok' : 'bad'}">${t(ST[k])} ${v > 0 ? '+' : '−'}${Math.abs(v)}</span>`); } if (d.cash) a.push(`<span class="chip ${d.cash > 0 ? 'ok' : 'bad'}">${d.cash > 0 ? '+' : '−'}${m(Math.abs(d.cash))}</span>`); return a.length ? `<div class="chips">${a.join('')}</div>` : ''; };
+  UI.free = () => `<span class="tag ok r">${L('0 lượt', '0 moves')}</span>`;
   Object.assign(UI, { esc, t, L, m, n1, pc, ic, at, btn, seg, chips, ST });
 
   /* ---------- storage: everything may fail in a private window ---------- */
@@ -72,6 +73,7 @@
     } else if (now) now.scrollTop = st;
     if (o && key === lastOver && fa) { const b = [...over().querySelectorAll('[data-a]')].find(x => x.dataset.a === fa[0] && x.dataset.v === fa[1]); if (b && !b.disabled) b.focus({ preventScroll: true }); }
     lastOver = key;
+    over().querySelectorAll('.tabs.slide').forEach(b => { const c = b.querySelector('[aria-pressed="true"]'); if (c) b.scrollLeft = c.offsetLeft - b.offsetLeft - (b.clientWidth - c.offsetWidth) / 2; });
     if (UI.after) { const f = UI.after; UI.after = null; f(); }
   };
   const remember = () => { const i = over().querySelector('.in'); if (i && lastOver) UI.scr[lastOver] = i.scrollTop; };
@@ -117,11 +119,12 @@
   /* ---------- life ---------- */
   const wayBox = S => !S.way || S.jail || S.q.length ? '' : `<div class="idle"><p>${L('Bạn đang trên đường ', 'You are on the road of ')}${t(SY.WAY[S.way.k].t)}, ${L('năm thứ ' + (S.way.n + 1) + '. Càng lâu càng nguy hiểm và càng khó quay lại.', 'year ' + (S.way.n + 1) + '. The longer it lasts, the deadlier it gets and the harder it is to leave.')}</p>${S.yr.a_quaylai ? '' : btn('do', 'quaylai', L('Tìm đường quay lại', 'Find a way back'), 's')}</div>`;
   function lifeScreen(S) {
-    const nw = S.cash, all = UI.allYears ? S.log : S.log.slice(-24);
+    const nw = S.cash, F = SY.folds(S, 5, 5), dec = UI.dec || {};
+    const yr = y => `<section class="yr"><h2><span class="hand">${y.a === 0 ? L('Mới sinh', 'Newborn') : L(y.a + ' tuổi', 'Age ' + y.a)}</span><small class="num">${y.y}</small></h2><ul>${y.i.map((i, n) => `<li class="k-${i.k}">${t(i.t)}${i.s && UI.big.logs[i.s.k] ? `<button type="button" class="see" ${at('log', y.a + ',' + n)}>${t(UI.big.logs[i.s.k])}</button>` : ''}</li>`).join('')}</ul></section>`;
+    const fold = g => { const o = !!dec[g.d]; return `<section class="yr dec"><h2><button type="button" ${at('dec', g.d)} aria-expanded="${o}"><span class="hand">${g.a === g.z ? L(g.a + ' tuổi', 'Age ' + g.a) : L(`${g.a}-${g.z} tuổi`, `Ages ${g.a}-${g.z}`)}</span><small>${o ? L('Thu gọn', 'Fold') : L(`Xem cả ${g.n} dòng`, `All ${g.n} lines`)}${ic(o ? 'less' : 'down2')}</small></button></h2>${o ? '' : `<ul>${g.big.length ? g.big.map(i => `<li class="k-${i.k}"><b class="num">${i.a}</b> ${t(i.t)}</li>`).join('') : `<li class="mut">${L('Những năm bình yên.', 'Quiet years.')}</li>`}</ul>`}</section>${o ? g.ys.map(yr).join('') : ''}`; };
     return `<header class="top"><div class="wrap"><div class="id"><div class="photo">${SY.myFace(S)}</div><div><h1>${esc(S.me.n)}, ${S.age}${L('\u00a0tuổi', '')}</h1><p>${t(SY.nowLine(S))}</p>${S.way && !S.jail && !SY.wayOut(S) ? `<p class="bad">${L('Sa vào ', 'Caught in ')}${t(SY.WAY[S.way.k].t)}</p>` : ''}<div class="cash num ${nw < 0 ? 'bad' : ''}">${m(nw)}</div></div><div class="tools">${UI.langBtn()}<button type="button" class="icon" ${at('open', 'menu')} aria-label="${L('Trình đơn', 'Menu')}">${ic('menu')}</button></div></div>
       <button type="button" class="stats" ${at('open', 'trait')} aria-label="${L('Xem các chỉ số', 'See your scores')}">${STK.map(k => `<div class="stat"><span>${t(ST[k])} <b>${Math.round(S.st[k] || 0)}</b></span><i class="bar" style="--c:var(--${k})"><i style="width:${Math.round(S.st[k] || 0)}%"></i></i></div>`).join('')}</button></div></header>
-      <main class="wrap grid feed">${all.length < S.log.length ? `<div style="padding-top:14px">${btn('older', undefined, L('Xem những năm trước', 'Show earlier years'), 'alt s')}</div>` : ''}
-      ${all.map(y => `<section class="yr"><h2><span class="hand">${y.a === 0 ? L('Mới sinh', 'Newborn') : L(y.a + ' tuổi', 'Age ' + y.a)}</span><small class="num">${y.y}</small></h2><ul>${y.i.map((i, n) => `<li class="k-${i.k}">${t(i.t)}${i.s && UI.big.logs[i.s.k] ? `<button type="button" class="see" ${at('log', y.a + ',' + n)}>${t(UI.big.logs[i.s.k])}</button>` : ''}</li>`).join('')}</ul></section>`).join('')}${wayBox(S)}${UI.guide(S)}</main>
+      <main class="wrap grid feed">${F.old.map(fold).join('')}${F.now.map(yr).join('')}${wayBox(S)}${UI.guide(S)}</main>
       ${UI.undoTo(S) ? `<button type="button" class="skip bk" ${at('open', 'undo')}>${ic('back')}${L('Lùi 1 năm', 'Back 1 year')}</button>` : ''}<button type="button" class="skip" ${at('skip')}>${ic('skip')}${L('Tua nhanh', 'Skip ahead')}</button>
       <nav class="nav"><div class="wrap">${[['work', 'work', L('Học và việc', 'School, work')], ['money', 'money', L('Tài sản', 'Assets')], 0, ['rel', 'rel', L('Quan hệ', 'People')], ['act', 'act', L('Hoạt động', 'Activities')]].map(x => x ? `<button type="button" class="tab" ${at('open', x[0])}>${ic(x[1])}${x[2]}${x[0] === 'act' && S.age >= 6 && SY.actsLeft(S) > 0 ? `<i class="cnt" aria-label="${L('còn ' + SY.actsLeft(S) + ' lượt', SY.actsLeft(S) + ' left')}">${SY.actsLeft(S)}</i>` : ''}</button>` : '<span></span>').join('')}
       <button type="button" class="stamp" ${at('age')}><b>+1</b><span>${L('tuổi', 'year')}</span></button></div></nav>`;
@@ -139,7 +142,7 @@
   function fresh() { const v = evs(), old = {}; v.n++; for (const id in v.e) if (v.n - v.e[id] <= 3) old[id] = v.n - v.e[id]; store.set('ev', v); return old; }
   const begin = o => UI.start(SY.create(Object.assign({ old: fresh() }, o)));
   UI.fresh = fresh;
-  UI.put = S => { UI.S = S; UI.pv = UI.zn = undefined; UI.sht = 'prop'; UI.sg = UI.ptp = UI.af = 0; UI.wl = null; UI.pan = UI.res = null; UI.allYears = false; UI.scr = {}; UI.w = null; lastMain = ''; UI.save(); UI.draw(); };
+  UI.put = S => { UI.S = S; UI.pv = UI.zn = undefined; UI.sht = 'prop'; UI.sg = UI.ptp = UI.af = 0; UI.wl = null; UI.pan = UI.res = null; UI.dec = {}; UI.gall = false; UI.scr = {}; UI.w = null; lastMain = ''; UI.save(); UI.draw(); };
   UI.start = S => { if (UI.unmark) { UI.unmark(); UI.mark(S); } UI.put(S); if (UI.hit) UI.hit('life-start'); };
   const settle = () => { const S = UI.S; if (S) noted(S); if (S && !S.alive) { bury(S); UI.pan = null; } UI.save(); UI.draw(); if (S && S.alive) { const l = document.querySelector('.feed .yr:last-child'); if (l) { const y = l.getBoundingClientRect().top + window.scrollY - document.querySelector('.top').offsetHeight - 4; window.scrollTo({ top: y, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); } } };
   Object.assign(on, {
@@ -153,7 +156,7 @@
     theme: () => { const dark = getComputedStyle(document.documentElement).colorScheme === 'dark'; UI.th = dark ? 'light' : 'dark'; document.documentElement.dataset.theme = UI.th; store.set('set', { k: UI.k, th: UI.th }); },
     open: v => { UI.toast(''); const [id, a] = v.split('|'); UI.open(id, a); },
     close: () => { UI.pan = null; UI.toast(''); UI.draw(); }, back: () => { const f = UI.pan && UI.pan.from; UI.pan = f || null; UI.draw(); },
-    age: () => { UI.toast(''); SY.ageUp(UI.S); settle(); }, skip: () => { UI.toast(''); SY.skip(UI.S, 10); settle(); }, older: () => { UI.allYears = true; UI.draw(); },
+    age: () => { UI.toast(''); SY.ageUp(UI.S); settle(); }, skip: () => { UI.toast(''); SY.skip(UI.S, 10); settle(); }, dec: v => { UI.dec = Object.assign({}, UI.dec, { [v]: !(UI.dec || {})[v] }); UI.draw(); },
     pick: v => { const r = SY.choose(UI.S, +v); if (r && r.text) UI.res = r; settle(); }, ok: () => { UI.res = null; UI.draw(); },
     home: () => { UI.S = UI.pan = UI.res = null; UI.demo++; UI.draw(); }, giveup: () => { store.del('save'); if (UI.unmark) UI.unmark(); on.home(); }
   });

@@ -69,6 +69,33 @@
   SY.goalsNow = function (S, got) {
     return Object.keys(G).filter(k => SY.ACH[k] && !has(S, k) && S.age >= G[k][0] && S.age <= G[k][1]).map((k, i) => ({ k, on: !!G[k][3](S), i })).sort((a, b) => (b.on - a.on) || ((got && got[a.k] ? 1 : 0) - (got && got[b.k] ? 1 : 0)) || a.i - b.i);
   };
+  /* đã đi được bao xa: [đang có, cần có, loại số]. Chỉ ghi những mục tiêu có ngưỡng rõ trong trò chơi */
+  const best = (l, f) => l.reduce((n, x) => Math.max(n, f(x)), 0), rung = n => S => corp(S) ? [S.job.lv, n, 'cấp', 'rungs'] : null, sk = n => S => SY.spOn(S) ? [Math.round(S.sp.sk), n(S), 'điểm trình độ', 'level'] : null;
+  const PG = {
+    luonghuu: S => [Math.floor(S.si.y), 15, 'năm đóng', 'years paid'], thukhoa: S => uni(S) && S.edu.uni.gs.length ? [SY.gpa(S.edu.uni), 3.6, 'GPA', 'GPA'] : null, khoiung: S => { const x = (S.ill || []).find(q => q.id === 'k' && q.k && !q.ok); return x ? [x.tx && x.tx !== 'nam' ? x.y || 0 : 0, 5, 'năm chữa', 'years treated'] : null; },
+    casi: S => sing(S) ? [S.star.sing.f, 3e6, 'f'] : null, trieufollow: S => tik(S) ? [S.star.tik.f, 1e6, 'f'] : null, nguoinoitieng: S => [Math.round(S.st.fame || 0), 70, 'điểm nổi tiếng', 'fame'], codong: S => [SY.exVal(S) + S.inv.stock, 1e10, 'd'],
+    chuoi: S => SY.allBiz(S).length ? [best(SY.allBiz(S), b => b.br || 0), 5, 'chi nhánh', 'branches'] : null, doanhnhan: S => co(S) ? [best(SY.allBiz(S), b => b.k === 'cty' && b.last ? b.last.rev : 0), 30e9, 'd'] : null, doitac: S => SY.allBiz(S).length ? [S.fl.deals || 0, 10, 'hợp đồng', 'contracts'] : null,
+    dukhach: S => [Object.keys(S.trv || {}).filter(k => SY.DEST[k]).length, 10, 'nơi', 'places'], namchau: S => [new Set(Object.keys(S.trv || {}).filter(k => SY.DEST[k]).map(k => SY.DEST[k].k).filter(k => 'aemof'.includes(k))).size, 5, 'châu lục', 'continents'], dinhcu: S => S.abroad ? [S.fl.osw || 0, 10, 'năm làm ở nước ngoài', 'years working abroad'] : null,
+    quanly: rung(4), giamdoc: rung(5), tgd: rung(7), typhunong: S => S.farm && S.farm.last ? [Math.max(0, S.farm.last.net), 1e9, 'd'] : null, tuyenqg: sk(S => SY.SPK[S.sp.s].nat), olympic: sk(() => 88)
+  };
+  SY.goalProg = function (S, k) {
+    const r = PG[k] && PG[k](S); if (!r) return null; const [a, z, u, e] = r, p = Math.max(0, Math.min(1, a / z)), f = v => u === 'f' ? SY.grp(Math.round(v)) : u === 'd' ? M(Math.round(v)) : Number.isInteger(v) ? [String(v), String(v)] : SY.num(v, 1);
+    return { p, t: u === 'f' ? X('{a}/{z} người theo dõi', '{a}/{z} followers', { a: f(a), z: f(z) }) : u === 'd' ? X('{a} trên {z}', '{a} of {z}', { a: f(a), z: f(z) }) : X('{a}/{z} ' + u, '{a}/{z} ' + e, { a: f(a), z: f(z) }) };
+  };
+  /* mục tiêu đang gần nhất: cái đã chọn, rồi cái đi được xa nhất */
+  SY.goalsNear = (S, got, n) => { const l = SY.goalsNow(S, got).map(x => Object.assign(x, { pg: SY.goalProg(S, x.k) })), w = x => (S.goal === x.k ? 9 : 0) + (x.on ? 1 : 0) + (x.pg && x.pg.p > 0 ? 1 + x.pg.p : 0); l.sort((a, b) => w(b) - w(a)); return [l.slice(0, n), l.slice(n)]; };
+
+  /* ---------- the diary folded into decades: which lines still matter years later ---------- */
+  const BIG = [[3, /kết hôn|ly hôn|chào đời|qua đời|dấu đỏ\. |phá sản|chung thân|tuyên phạt|tuyên án|đi tù|phạt tù|Olympic|huy chương vàng|lên sàn|bổ nhiệm|truy nã/], [2, /tốt nghiệp|trúng tuyển|tuyển thẳng|thủ khoa|thăng chức|thành lập|đăng ký hộ kinh doanh|đội tuyển quốc gia|huy chương|Giải nghệ|giải nghệ|nghỉ hưu|nhập ngũ|cháu nội|cháu ngoại|căn cước lần đầu|định cư|thường trú|ung thư|đột quỵ, |bão|dịch bệnh/], [1, /^Bạn mua (nhà|căn|biệt thự|chung cư|đất|liền kề|penthouse|shophouse)|xây xong|chính thức quen|trả xong khoản vay|được nhận vào|nghỉ hết việc khác|triệu một tháng\.$/]], DULL = /^(Lương cả năm|Tháng nào|Năm nay chữa|Bạn chữa|Thu nhập)|khán giả năm qua|trại giam|bảo hiểm trả|đọc sách|câu quyết định|sơ tuyển|Thêm một năm trốn/;
+  const weigh = i => i.k === 'loss' || i.k === 'end' ? 3 : DULL.test(i.t[0]) ? 0 : (BIG.find(b => b[1].test(i.t[0])) || [0])[0];
+  SY.logWeight = weigh;
+  /* những năm gần đây để nguyên; năm cũ gom theo từng mười tuổi, mỗi nhóm giữ tối đa n dòng đáng nhớ */
+  SY.folds = function (S, keep, n) {
+    const cut = S.age - keep, old = S.log.filter(y => y.a <= cut), out = []; if (old.length < 6) return { old: [], now: S.log };
+    for (const y of old) { const d = Math.floor(y.a / 10); let g = out[out.length - 1]; if (!g || g.d !== d) out.push(g = { d, a: y.a, ys: [] }); g.z = y.a; g.ys.push(y); }
+    for (const g of out) { const all = []; g.n = 0; g.ys.forEach(y => y.i.forEach(i => { g.n++; const w = weigh(i); if (w) all.push({ a: y.a, k: i.k, t: i.t, w, o: all.length }); })); g.big = all.sort((p, q) => q.w - p.w || p.o - q.o).slice(0, n).sort((p, q) => p.o - q.o); }
+    return { old: out, now: S.log.filter(y => y.a > cut) };
+  };
   SY.goalLate = (S, k) => !has(S, k) && S.age > G[k][1];
 
   /* ---------- suggestions for this year ----------

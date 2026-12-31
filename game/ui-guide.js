@@ -1,7 +1,7 @@
 /* Sơ Yếu Lý Lịch: helping the player find things. Suggestions on the main screen, activities in groups, goals, and what to try in the next life. */
 (function (SY) {
   'use strict';
-  const UI = SY.ui, P = UI.panels, on = UI.on, { esc, t, L, m, ic, at, btn, sheet, head, store } = UI;
+  const UI = SY.ui, P = UI.panels, on = UI.on, { esc, t, L, m, ic, at, btn, sheet, head, store } = UI, barOf = v => UI.barOf(v);
   const go = () => ic('go').replace('<svg', '<svg width="20" height="20"'), row = (a, v, l, s, r) => `<button type="button" class="opt row" ${at(a, v)}><span>${l}${s ? `<small>${s}</small>` : ''}</span>${r || go()}</button>`;
   /* which activities this player has ever done, in any life on this device */
   UI.tried = () => store.get('act') || {};
@@ -10,7 +10,7 @@
 
   /* ---------- the card under the diary ---------- */
   const goalLine = S => { const k = S.goal; if (!k || !SY.GOALS[k]) return ''; const done = S.ach.includes(k), late = SY.goalLate(S, k);
-    return row('open', 'goals', done ? `${L('Đạt mục tiêu: ', 'Goal reached: ')}${t(SY.ACH[k])}` : `${L('Mục tiêu: ', 'Goal: ')}${t(SY.ACH[k])}`, done ? L('Chọn mục tiêu tiếp theo', 'Pick the next one') : late ? L('Không còn kịp trong đời này. Chọn mục tiêu khác', 'Too late in this life. Pick another') : t(SY.GOALS[k][2]), done ? `<span class="r tag ok">${L('Xong', 'Done')}</span>` : ''); };
+    return row('open', 'goals', done ? `${L('Đạt mục tiêu: ', 'Goal reached: ')}${t(SY.ACH[k])}` : `${L('Mục tiêu: ', 'Goal: ')}${t(SY.ACH[k])}`, done ? L('Chọn mục tiêu tiếp theo', 'Pick the next one') : late ? L('Không còn kịp trong đời này. Chọn mục tiêu khác', 'Too late in this life. Pick another') : (p => (p ? t(p.t) + '. ' : '') + t(SY.GOALS[k][2]))(SY.goalProg(S, k)), done ? `<span class="r tag ok">${L('Xong', 'Done')}</span>` : ''); };
   UI.guide = function (S) {
     if (S.q.length || S.age < 1) return S.q.length ? '' : first(S);
     if (!UI.tipsOn()) return S.goal ? `<div class="tips">${goalLine(S)}</div>` : '';
@@ -26,7 +26,7 @@
   const inTab = (x, k) => k === 'law' ? SY.LAWLESS.includes(x.cat) : x.cat === k;
   function item(S, x, tr, here) {
     const mark = here || x.off || SY.LAWLESS.includes(x.cat) ? '' : x.fresh ? `<span class="tag ok">${L('Mới mở', 'New')}</span>` : Object.keys(tr).length >= 6 && !tr[x.id] ? `<span class="tag">${L('Chưa thử', 'Untried')}</span>` : '';
-    return `<button type="button" class="opt row" ${at(x.pan || x.opts ? 'open' : 'do', x.pan || (x.opts ? 'actopt|' + x.id : x.id))}${x.off && !(x.pan && SY.dtList(S)) ? ' disabled' : ''}><span>${t(x.l)} ${mark}${x.s || x.off ? `<small>${x.off ? t(x.off) : t(x.s)}</small>` : ''}</span>${x.cost ? `<span class="r">${m(x.cost)}</span>` : x.free ? `<span class="r">${L('Không tốn lượt', 'No slot')}</span>` : ''}</button>`;
+    return `<button type="button" class="opt row" ${at(x.pan || x.opts ? 'open' : 'do', x.pan || (x.opts ? 'actopt|' + x.id : x.id))}${x.off && !(x.pan && SY.dtList(S)) ? ' disabled' : ''}><span>${t(x.l)} ${mark}${x.s || x.off ? `<small>${x.off ? t(x.off) : t(x.s)}</small>` : ''}</span>${x.cost ? `<span class="r">${m(x.cost)}</span>` : x.free ? UI.free() : ''}</button>`;
   }
   /* what the player does most, then what has just opened, then a few things never tried */
   function top(S, l, tr) {
@@ -44,18 +44,19 @@
     const by = (a, f) => Object.keys(SY.ACTCAT).map(c => { const z = a.filter(x => x.cat === c).sort((p, q) => !!p.off - !!q.off); return z.length ? (f ? `<p class="h3">${t(SY.ACTCAT[c])}</p>` : '') + z.map(x => item(S, x, tr)).join('') : ''; }).join('');
     if (l.length <= 12) return sheet(head(L('Hoạt động', 'Activities')) + `<div class="in">${info}${by(l, 1)}</div>`, 1);
     const tabs = TAB.filter(x => x[0] === 'top' || l.some(a => inTab(a, x[0]))), cur = tabs.some(x => x[0] === tab) ? tab : tabs.some(x => x[0] === UI.at) ? UI.at : 'top', here = l.filter(x => inTab(x, cur));
-    return sheet(head(L('Hoạt động', 'Activities')) + `<div class="in">${info}<div class="tabs" role="group" aria-label="${L('Nhóm hoạt động', 'Activity groups')}">${tabs.map(x => `<button type="button" ${at('acttab', x[0])} aria-pressed="${x[0] === cur}">${t(x[1])}</button>`).join('')}</div>${cur === 'top' ? top(S, l, tr).map(([h, a]) => `<p class="h3">${h}</p>${a.map(x => item(S, x, tr, 1)).join('')}`).join('') : (cur === 'law' ? `<p class="lawnote" style="margin-top:14px">${L('Mức án ghi theo Bộ luật Hình sự. Việc cũ có thể bị phát hiện nhiều năm sau.', 'Penalties follow the Penal Code. Old crimes can surface years later.')}</p>` : '') + by(here, cur === 'law')}</div>`, 1);
+    return sheet(head(L('Hoạt động', 'Activities')) + `<div class="in">${info}<div class="tabs slide" role="group" aria-label="${L('Nhóm hoạt động', 'Activity groups')}">${tabs.map(x => `<button type="button" ${at('acttab', x[0])} aria-pressed="${x[0] === cur}">${t(x[1])}</button>`).join('')}</div>${cur === 'top' ? top(S, l, tr).map(([h, a]) => `<p class="h3">${h}</p>${a.map(x => item(S, x, tr, 1)).join('')}`).join('') : (cur === 'law' ? `<p class="lawnote" style="margin-top:14px">${L('Mức án ghi theo Bộ luật Hình sự. Việc cũ có thể bị phát hiện nhiều năm sau.', 'Penalties follow the Penal Code. Old crimes can surface years later.')}</p>` : '') + by(here, cur === 'law')}</div>`, 1);
   };
   on.acttab = v => { UI.at = v; if (UI.pan) UI.pan.v = undefined; UI.draw(); };
 
   /* ---------- goals ---------- */
   P.goals = function (S) {
-    const g = UI.gal().a, now = SY.goalsNow(S, g), done = S.ach.filter(k => SY.ACH[k]), li = x => `<button type="button" class="opt row" ${at('goal', x.k)} aria-pressed="${S.goal === x.k}"><span>${t(SY.ACH[x.k])} ${S.goal === x.k ? `<span class="tag ok">${L('Đang theo', 'Chosen')}</span>` : g[x.k] || !Object.keys(g).length ? '' : `<span class="tag">${L('Chưa từng đạt', 'Never reached')}</span>`}<small>${t(SY.GOALS[x.k][2])}</small></span></button>`;
-    const a = now.filter(x => x.on), b = now.filter(x => !x.on);
+    const g = UI.gal().a, done = S.ach.filter(k => SY.ACH[k]), li = x => `<button type="button" class="opt row" ${at('goal', x.k)} aria-pressed="${S.goal === x.k}"><span>${t(SY.ACH[x.k])} ${S.goal === x.k ? `<span class="tag ok">${L('Đang theo', 'Chosen')}</span>` : g[x.k] || !Object.keys(g).length ? '' : `<span class="tag">${L('Chưa từng đạt', 'Never reached')}</span>`}<small>${t(SY.GOALS[x.k][2])}</small>${x.pg ? `<span class="pg">${barOf(x.pg.p * 100)}<span class="sm num">${t(x.pg.t)}</span></span>` : ''}</span></button>`;
+    const [near, rest] = SY.goalsNear(S, g, 3);
     return sheet(head(L('Mục tiêu', 'Goals'), UI.pan.from) + `<div class="in"><p class="mut">${L('Chọn một dấu mốc để theo. Mục tiêu chỉ để nhắc bạn, không thay đổi khả năng.', 'Pick a milestone to aim for. A goal is a reminder and changes no odds.')}</p>
-      ${a.length ? `<p class="h3">${L('Bạn đang ở gần', 'Within reach')}</p>${a.map(li).join('')}` : ''}${b.length ? `<p class="h3">${L('Còn kịp trong đời này', 'Still possible in this life')}</p>${b.map(li).join('')}` : ''}
+      ${near.length ? `<p class="h3">${L('Gần bạn nhất', 'Closest to you')}</p>${near.map(li).join('')}` : ''}${rest.length ? `<button type="button" class="more" ${at('goalall')} aria-expanded="${!!UI.gall}">${UI.gall ? L('Thu gọn', 'Show fewer') : L(`Xem thêm ${rest.length} mục tiêu`, `Show ${rest.length} more ${rest.length > 1 ? 'goals' : 'goal'}`)}${ic(UI.gall ? 'less' : 'down2')}</button>${UI.gall ? rest.map(li).join('') : ''}` : ''}
       ${done.length ? `<p class="h3">${L('Đã đạt', 'Reached')} ${done.length}</p><div class="chips">${done.map(k => `<span class="chip ok">${t(SY.ACH[k])}</span>`).join('')}</div>` : ''}</div>`, 1);
   };
+  on.goalall = () => { UI.gall = !UI.gall; UI.draw(); };
   on.goal = v => { const S = UI.S; S.goal = S.goal === v ? null : v; UI.save(); UI.draw(); };
 
   /* ---------- after a life: what was new, and what to aim for next ---------- */
