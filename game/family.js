@@ -114,7 +114,7 @@
       if (r.role === 'child') {
         if (r.age === 6) log(S, X('{n} vào lớp 1.', '{n} starts grade 1.', { n: short(r.n) }), 'love');
         if (r.age === 18) {
-          const uni = chance(S, clamp(0.35 + (r.iq - 50) / 45 + (S.life - 2) * 0.08, 0.08, 0.95));
+          const uni = chance(S, clamp(0.35 + (r.iq - 50) / 45 + (S.life - 2) * 0.08 + (r.gif ? 0.15 : 0) + (r.up && r.up.r === 'dau' ? -0.06 : 0), 0.08, 0.97));
           r.stu = uni; r.job = uni ? ['sinh viên', 'student'] : ['lao động', 'worker'];
           if (!uni) r.indep = 1;
           log(S, uni ? X('{n} đỗ đại học. Bạn khoe khéo cả tuần.', '{n} gets into university. You mention it to everyone for a week.', { n: short(r.n) }) : X('{n} đi học nghề rồi đi làm.', '{n} takes a short vocational course and goes to work.', { n: short(r.n) }), 'love');
@@ -134,7 +134,7 @@
     const pa = g.rel('partner');
     if (pa && pa.c < 28 && chance(S, 0.5)) { pa.role = 'ex'; log(S, X('{n} nói lời chia tay.', '{n} breaks up with you.', { n: pa.n }), 'love'); g.fx({ joy: -11 }); S.d = null; }
     if (S.fl.trying && (S.me.sex === 'F' ? S.age : sp ? sp.age : 0) >= 50) { S.fl.trying = 0; log(S, ['Hai vợ chồng thôi chờ thêm con. Cái nôi trong kho được lau sạch rồi cho hàng xóm.', 'You stop waiting for another child. The cot in the storeroom is wiped clean and given to the neighbours.'], 'love'); }
-    if (S.fl.trying && sp && sp.sex !== S.me.sex && !S.fl.preg && !SY.apart(S)) {
+    if (S.fl.trying && sp && sp.sex !== S.me.sex && !S.fl.preg && !SY.apart(S) && !SY.sepd(S)) {
       const f = S.me.sex === 'F' ? S.age : sp.age;
       if (chance(S, f < 30 ? 0.72 : f < 35 ? 0.58 : f < 40 ? 0.36 : f < 44 ? 0.12 : 0.01)) { S.fl.preg = 1; S.fl.trying = 0; log(S, S.me.sex === 'F' ? ['Que thử hai vạch. Bạn có thai.', 'Two lines on the test. You are pregnant.'] : X('Que thử hai vạch. {n} có thai.', 'Two lines on the test. {n} is pregnant.', { n: short(sp.n) }), 'love'); }
     }

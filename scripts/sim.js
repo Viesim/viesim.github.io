@@ -78,6 +78,21 @@ function play(seed, mode, opt) {
     if (!SY.starOff(S)) { if (!S.star && S.age < 40 && R() < (mode === 'random' ? 0.04 : 0.008)) checkText((SY.starStart(S, R() < 0.5 ? 'sing' : 'tik') || {}).t, 'star');
       if (S.star) { stat.star = 1; const w = S.star.tik ? 'tik' : 'sing'; if (!S.star.ft && R() < 0.1) checkText((SY.starFull(S, w) || {}).t, 'full'); for (let n = 0; n < SY.starCap(S); n++) { const l = SY.starActs(S, w); l.forEach(a => { checkText(a.l, a.id); checkText(a.s, a.id); checkText(a.off, a.id); }); const k = l.filter(a => !a.off && (mode === 'random' || !a.x)); if (k.length && !S.q.length) { const r = SY.doStar(S, w, k[pickI(k.length)].id); if (r) checkText(r.t, 'star'); drain(); if (!S.alive || !S.star || SY.starOff(S)) break; } } if (S.star && S.star.ft && R() < 0.05) SY.starPart(S); } }
     if (!S.alive) break;
+    /* home life, Tết, card, another city, the boss, old secrets */
+    if (!S.q.length && R() < (mode === 'random' ? 0.6 : 0.25)) {
+      const say = (r, w) => { if (r) { checkText(r.t, w); stat[w] = 1; } drain(); }, rnd = a => a[pickI(a.length)];
+      for (const r of S.rel.filter(r => SY.kidHere(S, r) && r.age >= 3)) if (R() < 0.3) say(SY.kidSet(S, r, rnd(['st', 'sc', 'ph', 'tu']), pickI(3)), 'kidSet');
+      if (SY.G(S).spouse) { if (R() < 0.3) SY.mateSet(S, rnd(['mn', 'hw']), pickI(4)); const l = SY.mateActs(S).filter(a => { checkText(a.l, a.id); checkText(a.s, a.id); checkText(a.off, a.id); return !a.off && (a.id !== 'rieng' || R() < 0.15); }); if (l.length) say(SY.doMate(S, rnd(l).id), 'mate'); }
+      for (const r of SY.sibs(S)) { const l = SY.sibActs(S, r).filter(a => { checkText(a.l, a.id); checkText(a.off, a.id); return !a.off; }); if (l.length && R() < 0.3 && !S.q.length) say(SY.doSib(S, r, rnd(l).id), 'sib'); }
+      if (SY.careOld(S).length && R() < 0.3) say(SY.careSet(S, rnd(['', 'me', 'ca', 'thue'])), 'care');
+      if (R() < 0.3) { SY.tetSet(S, 'go', rnd(Object.keys(SY.TETGO))); SY.tetSet(S, 'lx', pickI(3)); }
+      if (R() < 0.15) say(SY.cardOpen(S), 'card'); if (S.card) { SY.cardUse(S, R() < (mode === 'random' ? 0.5 : 0.15) ? 1 : 0); if (R() < 0.15) say(SY.cardDraw(S), 'draw'); }
+      if (S.alive && !S.q.length && R() < (mode === 'random' ? 0.08 : 0.02)) { const i = pickI(SY.D.prov.length); checkText(SY.moveOff(S, i), 'moveOff'); say(SY.moveTo(S, i, SY.transferP(S) && R() < 0.6 ? 'xin' : ''), 'move'); }
+      if (R() < 0.2) say(SY.shareSet(S), 'share');
+      { const l = SY.offActs(S).filter(a => { checkText(a.l, a.id); checkText(a.s, a.id); checkText(a.off, a.id); return !a.off; }); if (l.length && !S.q.length) say(SY.doOff(S, rnd(l).id), 'office'); }
+      if ((S.sec || []).length && R() < 0.1 && !S.q.length) say(SY.secTell(S, S.sec[0].k), 'secret');
+      if (!S.alive) break;
+    }
     /* a life in sport */
     if (!S.sp && !S.q.length) { const ks = Object.keys(SY.SPK).filter(k => !SY.spStartOff(S, k)); if (ks.length && R() < (mode === 'random' ? 0.12 : 0.012)) checkText((SY.spStart(S, ks[pickI(ks.length)]) || {}).t, 'sport'); }
     if (S.sp) { stat.sport = 1; const s = S.sp;

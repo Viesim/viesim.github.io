@@ -133,7 +133,7 @@
       const drift = r.role === 'child' ? (r.age > 17 ? -1.2 : -0.6) : r.role === 'friend' ? -2.5 : r.role === 'spouse' || r.role === 'partner' ? -2 : r.role === 'sib' ? -0.8 : S.age > 17 ? -1 : -0.3;
       r.c = clamp(r.c + drift + rn(S) * 1.5);
       /* cha mẹ không mất trước khi nhân vật lên 6; con không mất trong trò chơi */
-      let q = r.role === 'child' && r.age < 40 ? 0 : qAge(r.age, r.sex);
+      let q = r.role === 'child' && r.age < 40 ? 0 : qAge(r.age, r.sex) * SY.careK(S, r);
       if (S.age < 6) q = 0;
       if (chance(S, q)) relDies(S, r, g);
     }
@@ -158,7 +158,7 @@
       }
     }
     if (r.role === 'spouse') S.fl.widow = S.age;
-    SY.mourn(S, r, got);
+    SY.mourn(S, r, got); if (got) SY.sibSplit(S, got);
   }
 
   /* ---------- money ---------- */
@@ -174,7 +174,7 @@
 
   function rentMonth(S) {
     const p = SY.prov(S); const fam = !!G(S).spouse || G(S).kids.length > 0;
-    return (fam ? p.rent2 : p.rent1) * [0.75, 1, 1.5][S.life - 1];
+    return (fam ? p.rent2 : p.rent1) * [0.75, 1, 1.5][S.life - 1] * (S.fl.rs && !fam ? SY.SHARE : 1);
   }
   SY.ownHome = S => S.assets.find(a => a.k === 'home');
   /* nhà đang ở: căn đầu tiên ở đúng tỉnh mình sống mà không cho thuê. Các căn còn lại mặc định cho thuê, đất thì phải tự chọn */
@@ -193,12 +193,12 @@
     o.rent = wp || SY.liveHome(S) || S.job && (S.job.k === 'army') ? 0 : Math.round(rentMonth(S) * 12);
     let kids = 0;
     for (const c of g.kids) if (c.age < 22 && !c.indep && !SY.supKid(S, c)) kids += (c.age < 6 ? 2.6e6 : c.age < 18 ? 3.1e6 : 5.2e6) * [0.7, 1, 1.9][S.life - 1] * k * 12;
-    o.kids = Math.round(kids);
+    o.kids = Math.round(kids) + SY.kidFees(S);
     o.sup = S.fl.support && g.parent() ? S.fl.support * 12 : 0;
     o.veh = S.assets.reduce((s, a) => s + SY.upkeep(a), 0);
     /* học hoặc làm ở nước ngoài: phần ăn ở của mình đã tính trong chi phí bên đó, ở nhà chỉ còn vợ chồng con cái chưa đi cùng */
     if (S.abroad || S.yr.away) { const f = S.abroad && S.abroad.fam; o.live = Math.round(o.live * (sp && !f ? 0.42 : 0)); if (f || !sp && !o.kids) o.rent = 0; if (f) o.kids = 0; }
-    SY.eldCosts(S, o);
+    SY.eldCosts(S, o); o.care = (o.care || 0) + SY.mateCost(S) + SY.careCost(S);        // giúp việc, ở riêng, chăm cha mẹ: kid.js
     o.total = o.live + o.rent + o.kids + o.sup + o.veh + o.care;
     return o;
   }
@@ -392,16 +392,16 @@
     SY.schoolYear(S);
     SY.marketYear(S);
     SY.workYear(S);
-    SY.docYear(S);
+    SY.docYear(S); SY.cityYear(S, G(S));
     SY.starYear(S); SY.sportYear(S); SY.farmYear(S);
     SY.illYear(S, G(S));
-    if (S.age >= 18) moneyYear(S); else SY.pocket(S);
-    SY.familyYear(S); SY.eldYear(S, G(S));
+    if (S.age >= 18) { SY.cardYear(S, G(S)); moneyYear(S); } else SY.pocket(S);
+    SY.familyYear(S); SY.homeYear(S, G(S)); SY.eldYear(S, G(S));
     SY.sinYear(S);
     healthYear(S);
     mortality(S);
     if (!S.alive || SY.wayDeath(S)) return true;
-    SY.milestones(S);
+    SY.milestones(S); SY.tetYear(S, G(S));
     SY.wayYear(S);
     randomEvents(S);
     const cur = S.log[S.log.length - 1];

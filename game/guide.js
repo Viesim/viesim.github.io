@@ -9,6 +9,9 @@
   const corp = S => SY.isCorp(S), uni = S => !!S.edu.uni, co = S => SY.allBiz(S).some(b => b.k === 'cty'), sing = S => !!(S.star && S.star.sing), tik = S => !!(S.star && S.star.tik), lec = S => SY.isLec(S), state = S => !!S.job && ['civil', 'army', 'police'].includes(S.job.k);
   /* [tuổi từ, tuổi đến, gợi ý, đang ở đúng chỗ để làm (được xếp lên trước)] */
   const G = SY.GOALS = {
+    convui: [22, 80, ['Mở trang của con trong Quan hệ: niềm vui của con lúc 18 tuổi cần từ 68', 'Open your child\'s page under People: their happiness at 18 must be 68 or more'], S => S.rel.some(r => r.alive && r.role === 'child' && r.age < 18)],
+    tinhtao: [20, 100, ['Dừng lại và tự gọi số chính thức mỗi khi có lời mời lạ', 'Stop and call the official number yourself whenever something seems odd'], S => !!S.scm && S.scm.ok > 0],
+    noithat: [18, 100, ['Có chuyện cũ chưa nói thì tự nói ra trước, trong Hoạt động', 'If you carry an old secret, tell it first, under Activities'], S => (S.sec || []).length > 0],
     tuyenqg: [8, 34, ['Theo nghiệp thể thao từ nhỏ, mở mục Thể thao trong Học và việc', 'Take up a sport young: open Sport under School, work'], S => !S.sp || !S.sp.end],
     vangsea: [14, 34, ['Lên đội tuyển rồi giành vàng ở SEA Games, tổ chức vào năm lẻ', 'Make the national team, then win gold at the SEA Games, held in odd years'], S => SY.spOn(S)],
     olympic: [16, 36, ['Trình độ thể thao trên 88 mới có cơ hội thật ở Olympic', 'You need a sporting level above 88 for a real chance at the Olympics'], S => SY.spOn(S)],
