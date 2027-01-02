@@ -8,8 +8,9 @@ A Cloudflare Worker with one D1 table. It stores saves that the game has already
     npx wrangler login
     npx wrangler deploy
 
-The first deploy creates the database and prints the address, `https://so-yeu-ly-lich.<name>.workers.dev`.
-Put that address in `C.url` at the top of `game/ui-cloud.js`. While `C.url` is empty the feature is off and no screen mentions it.
+It is online at https://so-yeu-ly-lich.viesim.workers.dev, the address in `C.url` at the top of `game/ui-cloud.js`.
+If a `CF_API_TOKEN` or `CLOUDFLARE_API_TOKEN` is set on the computer, wrangler uses it instead of the login: unset it first.
+For another account, remove `database_id` from `wrangler.jsonc` and the first deploy creates a database. While `C.url` is empty the feature is off and no screen mentions it.
 
 **Try it on this computer:** `node scripts/cloud-local.js`, serve the game, then `SY.ui.cloud.url = 'http://localhost:8787'` in the browser's console.
 

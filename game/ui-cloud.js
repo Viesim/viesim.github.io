@@ -4,7 +4,7 @@
 (function (SY) {
   'use strict';
   const UI = SY.ui, on = UI.on, { L, btn, sheet, head, store, esc, at } = UI;
-  const C = UI.cloud = { url: '', host: 'viesim.github.io' };
+  const C = UI.cloud = { url: 'https://so-yeu-ly-lich.viesim.workers.dev', host: 'viesim.github.io' };
   const B = { busy: '', msg: '', bad: 0, typed: '', got: null, clash: 0 };   // trạng thái của tờ này, không thuộc bản lưu
   const local = /^http:\/\/localhost[:/]/;
   const live = C.live = () => !!C.url && ((globalThis.location || {}).hostname === C.host || local.test(C.url));

@@ -5,8 +5,7 @@
   "workers_dev": true,
   // The sites allowed to use this server, separated by spaces
   "vars": { "SITES": "https://viesim.github.io" },
-  // No database_id: wrangler creates the database on the first deploy and writes the id here
-  "d1_databases": [{ "binding": "DB", "database_name": "so-yeu-ly-lich" }],
+  "d1_databases": [{ "binding": "DB", "database_name": "so-yeu-ly-lich", "database_id": "b2e3e2e2-6238-4751-a5c7-4210bd16def9" }],
   // Per visitor address and minute
   "ratelimits": [
     { "name": "READS", "namespace_id": "1001", "simple": { "limit": 60, "period": 60 } },
