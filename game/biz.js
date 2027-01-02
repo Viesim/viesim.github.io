@@ -61,14 +61,14 @@
   ];
   Object.assign(SY, { BIZ, CO, BIZMAX: 3 });
   /* Thuế hộ kinh doanh từ 2026: tới 1 tỷ doanh thu/năm không phải nộp GTGT và TNCN.
-     Trên ngưỡng: GTGT theo tỷ lệ trên doanh thu; TNCN theo tỷ lệ trên phần vượt 1 tỷ, hoặc 15-17-20% trên lãi, lấy cách có lợi hơn nếu doanh thu tới 3 tỷ. */
+     Trên ngưỡng: GTGT theo tỷ lệ trên doanh thu; TNCN theo tỷ lệ trên phần vượt 1 tỷ, hoặc 15-17-20% trên lãi, lấy cách có lợi hơn nếu doanh thu tới 10 tỷ (Luật 33/2026/QH16, từ kỳ thuế 2027). */
   SY.hkdTax = function (rev, profit, t) {
     const free = 1e9;
     if (rev <= free || t.farm) return { vat: 0, pit: 0, total: 0 };
     const vat = Math.round(rev * t.vat);
     const byProfit = Math.max(0, profit) * (rev <= 3e9 ? 0.15 : rev <= 50e9 ? 0.17 : 0.20);
     const byRev = (rev - free) * t.pit;
-    const pit = Math.round(rev <= 3e9 ? Math.min(byProfit, byRev) : byProfit);
+    const pit = Math.round(rev <= 10e9 ? Math.min(byProfit, byRev) : byProfit);
     return { vat, pit, total: vat + pit };
   };
   SY.citTax = (rev, profit) => profit <= 0 || rev <= 1e9 ? 0 : Math.round(profit * (rev <= 3e9 ? 0.15 : rev <= 50e9 ? 0.17 : 0.20));

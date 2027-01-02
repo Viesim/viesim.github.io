@@ -50,10 +50,10 @@ test('civil raise after three years on the step: 2.34 to 2.67', () => {
   const S = civil(life({ prov: small })); S.job.perf = 50; for (let i = 0; i < 3; i++) { S.job.perf = 50; SY.stateYear(S, SY.G(S)); }
   eq(S.job.bac, 2); eq(SY.hsOf(S.job), 2.67);
 });
-test('8. soldiers: first-year allowance and 25.3m on discharge', () => {
+test('8. soldiers: first-year allowance and 32.89m on discharge (Decree 464/2026)', () => {
   eq(SY.soldierPay(1), 12903000);         // six months at 0.40 and six at 0.45
-  eq(LAW.soldier[0] * LAW.ref, 1012000); eq(LAW.ref * LAW.discharge, 25300000);
-  const S = life({ sex: 'M' }, 20); SY.enlist(S); SY.workYear(S); const c = S.cash; SY.workYear(S); eq(S.cash - c, SY.soldierPay(2) + 25300000); eq(S.mil, null);
+  eq(LAW.soldier[0] * LAW.ref, 1012000); eq(LAW.ref * LAW.discharge, 32890000);
+  const S = life({ sex: 'M' }, 20); SY.enlist(S); SY.workYear(S); const c = S.cash; SY.workYear(S); eq(S.cash - c, SY.soldierPay(2) + 32890000); eq(S.mil, null);
 });
 test('9. pension', () => {
   const S = life({ sex: 'M' }, 62); S.si = { y: 20, sum: 20 * 10e6, un: 0, unBase: 0 }; eq(SY.pensionCalc(S).pen, 4500000);
@@ -76,7 +76,8 @@ test('14. household business tax', () => {
   const pho = SY.BIZ.find(b => b.id === 'pho');
   eq(SY.hkdTax(9e8, 2e8, pho).total, 0); eq(SY.hkdTax(1e9, 2e8, pho).total, 0);
   assert.deepEqual(SY.hkdTax(2e9, 4.8e8, pho), { vat: 60e6, pit: 15e6, total: 75e6 });      // 3% VAT; 1.5% of the billion above the threshold beats 15% of profit
-  assert.deepEqual(SY.hkdTax(5e9, 1e9, pho), { vat: 150e6, pit: 170e6, total: 320e6 });      // above 3bn: 17% of profit
+  assert.deepEqual(SY.hkdTax(5e9, 1e9, pho), { vat: 150e6, pit: 60e6, total: 210e6 });       // up to 10bn either method may be chosen: 1.5% of 4bn beats 17% of profit
+  assert.deepEqual(SY.hkdTax(12e9, 1e9, pho), { vat: 360e6, pit: 170e6, total: 530e6 });     // above 10bn: 17% of profit only
   eq(SY.citTax(2e9, 1e8), 15e6); eq(SY.citTax(20e9, 1e9), 170e6); eq(SY.citTax(60e9, 1e9), 200e6);
 });
 test('15. working abroad', () => { const A = SY.ABROAD; eq(A.kr.dep, 100e6); eq(A.kr.max, 39); eq(A.kr.pay, 40e6); eq(A.tw.pay, 27e6); eq(A.jp.bonus, 600000 * 170); assert.ok(A.de.pay >= 77e6 && A.de.pay <= 90e6); });

@@ -372,7 +372,7 @@
       "rate_on_profit": 0.2
      }
     ],
-    "revenue_method_only_up_to": 3000000000,
+    "revenue_method_only_up_to": 10000000000,
     "revenue_method_base": "revenue above the tax-free threshold",
     "revenue_method": {
      "goods_distribution": 0.005,
@@ -383,12 +383,12 @@
      "other": 0.01
     }
    },
-   "text_vi": "Hộ kinh doanh vượt ngưỡng nộp thuế thu nhập 15%, 17% hoặc 20% trên lãi, hoặc 0,5% đến 5% trên phần doanh thu vượt ngưỡng nếu doanh thu không quá 3 tỷ đồng.",
-   "text_en": "Above the threshold, a household business pays 15%, 17% or 20% of profit, or 0.5% to 5% of revenue above the threshold if revenue is at most 3bn VND.",
-   "doc": "Luật Thuế thu nhập cá nhân số 109/2025/QH15",
+   "text_vi": "Hộ kinh doanh vượt ngưỡng nộp thuế thu nhập 15%, 17% hoặc 20% trên lãi, hoặc 0,5% đến 5% trên phần doanh thu vượt ngưỡng nếu doanh thu không quá 10 tỷ đồng (từ kỳ tính thuế 2027, trước đó là 3 tỷ).",
+   "text_en": "Above the threshold, a household business pays 15%, 17% or 20% of profit, or 0.5% to 5% of revenue above the threshold if revenue is at most 10bn VND (from the 2027 tax year; 3bn before).",
+   "doc": "Luật Thuế thu nhập cá nhân số 109/2025/QH15, sửa đổi bởi Luật 33/2026/QH16 (VnExpress, 30/12/2026)",
    "article": "Điều 7 khoản 2, 3",
    "effective": "2026-01-01",
-   "source_url": "https://thuvienphapluat.vn/van-ban/thue-phi-le-phi/luat-thue-thu-nhap-ca-nhan-2025-so-109-2025-qh15-665870.aspx",
+   "source_url": "https://vnexpress.net/nhung-thay-doi-ve-thue-phi-tu-nam-2027-5160976.html",
    "confidence": "high"
   },
   {
@@ -1664,17 +1664,17 @@
    "id": "military_discharge",
    "topic": "military",
    "value": {
-    "months_of_base_salary_per_year_served": 2,
-    "job_creation_months_of_base_salary": 6,
-    "total_after_24_months": 25300000,
-    "_basis": "statute text known before 2026-12-25, page not opened today"
+    "months_of_base_salary_per_year_served": 3,
+    "job_creation_months_of_base_salary": 7,
+    "total_after_24_months": 32890000,
+    "_basis": "three newspapers agree, read 2027-01-02"
    },
-   "text_vi": "Xuất ngũ sau 24 tháng nhận khoảng 25,3 triệu đồng gồm trợ cấp xuất ngũ và trợ cấp tạo việc làm.",
-   "text_en": "Discharge after 24 months pays about 25.3m VND in discharge and job-creation allowances.",
-   "doc": "Nghị định 27/2016/NĐ-CP",
+   "text_vi": "Từ 1/1/2027, xuất ngũ được trợ cấp 3 tháng lương cơ sở cho mỗi năm phục vụ và 7 tháng để tạo việc làm: sau 24 tháng là khoảng 32,9 triệu đồng.",
+   "text_en": "From 1 January 2027 discharge pays three months of base salary for each year served plus seven months to help find work: about 32.9m VND after 24 months.",
+   "doc": "Nghị định 27/2016/NĐ-CP, sửa đổi bởi Nghị định 464/2026/NĐ-CP ngày 30/12/2026",
    "article": "Điều 7, 8",
-   "effective": "",
-   "source_url": "https://luatvietnam.vn/linh-vuc-khac/nam-2026-ra-quan-duoc-nhan-bao-nhieu-tien-tro-cap-xuat-ngu-883-107606-article.html",
+   "effective": "2027-01-01",
+   "source_url": "https://www.qdnd.vn/phap-luat/tin-tuc/nang-muc-tro-cap-doi-voi-ha-si-quan-binh-si-va-than-nhan-tu-1-1-2027-1071505",
    "confidence": "medium"
   },
   {

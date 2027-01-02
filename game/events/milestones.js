@@ -208,7 +208,7 @@
   E({ id: 'm_nghiavu', cat: 'gov', when: S => !S.mil && !S.jail && !S.abroad && !S.edu.uni && !S.edu.voc && !(S.edu.pg && S.edu.pg.ft), t: ['Lệnh gọi nhập ngũ', 'Call-up papers'], d: ['Bạn khám sức khỏe đạt và nhận lệnh gọi nhập ngũ, 24 tháng. Cả xóm đã biết trước bạn.', 'You pass the medical and receive call-up papers for 24 months. The whole street knew before you did.'],
     law: ['Nam từ 18 đến hết 25 tuổi, tới hết 27 tuổi nếu từng tạm hoãn vì học đại học, cao đẳng. Không chấp hành lệnh gọi bị phạt tới 75 triệu đồng.', 'Men aged 18 to 25, or 27 if deferred for university or college. Refusing the call-up brings a fine of up to 75m.'],
     c: [
-      { l: ['Lên đường', 'Report for duty'], s: ['24 tháng, xuất ngũ nhận khoảng 25,3 triệu', '24 months; about 25.3m on discharge'], f: S => { SY.enlist(S); return null; } },
+      { l: ['Lên đường', 'Report for duty'], s: ['24 tháng, xuất ngũ nhận khoảng 32,9 triệu', '24 months; about 32.9m on discharge'], f: S => { SY.enlist(S); return null; } },
       { l: ['Xin tạm hoãn vì là lao động duy nhất', 'Ask for deferral as sole breadwinner'], if: (S, g) => g.kids.length > 0 || (!!g.parent() && S.fam.q <= 2), f: (S, g) => { if (g.chance(0.55)) return ['Hội đồng nghĩa vụ quân sự đồng ý cho bạn tạm hoãn.', 'The military service council grants your deferral.']; SY.enlist(S); return ['Đơn tạm hoãn không được chấp nhận.', 'Your deferral request is refused.']; } },
       { l: ['Trốn', 'Dodge it'], s: ['Phạt 50 đến 75 triệu, tái phạm có thể bị xử lý hình sự', 'A 50 to 75m fine; repeat offenders can be prosecuted'], f: (S, g) => {
         const fine = g.ri(50, 75) * 1e6; S.fl.dodge = (S.fl.dodge || 0) + 1; g.pay(fine); g.fx({ rep: -9, joy: -8 });

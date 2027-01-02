@@ -117,7 +117,7 @@ The engine was drafted before all research came in. These are known to be wrong 
 5. `state.js SQAGE.police`: company officers 55; major and lieutenant colonel 57 men / 55 women; senior lieutenant colonel 60/58; colonel and general 62/60. The table has to depend on sex.
 6. `state.js` ranks: the law sets **no fixed number of years** for chuyên viên chính or cao cấp. Keep the 9 and 6 years as pacing, but label them as a game setting.
 7. `state.js` leadership: `yrs` is an alternative to `from` in Nghị định 334/2025, so check either one, not only `from`, once the player holds a post. The jobs `pct_xa`, `ct_xa`, `pct_tinh`, `ct_tinh` have no standard in that decree: their conditions here are assumptions. State leaders' `hs` posts must not lose the officer's rank data when they step down.
-8. `work.js milYear`: discharge pay is **10 x base salary = 25.3m** for 24 months, not 4 x. Monthly allowance is 1,012,000 rising with rank.
+8. `work.js milYear`: discharge pay is **13 x base salary = 32.89m** for 24 months (Decree 464/2026, from 1 January 2027; it was 10 x). Monthly allowance is 1,012,000 rising with rank.
 9. `work.js retire`: someone who starts insurance after 1/7/2025 (every player) can take the one-off withdrawal only on reaching retirement age without 15 years, or in special cases. At 15+ years offer the pension only.
 10. Social pension: **540,000 a month from 75** if there is no pension. Not implemented yet.
 11. `work.js qualifies`: the `medical` branch must check the job's own field, and doctors need 12 months of practice plus a licence exam (from 2027) before working independently.

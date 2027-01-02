@@ -1,5 +1,5 @@
 /* Sơ Yếu Lý Lịch: law and pay arithmetic. Pure functions, no DOM.
-   All figures are frozen at the rules issued up to 25 December 2026.
+   All figures are frozen at the rules issued up to 31 December 2026.
    Amounts are VND. Every constant is explained in data/sources.json. */
 (function (SY) {
   'use strict';
@@ -25,7 +25,7 @@
     twoKids: 2000000,                   // sinh đủ hai con trước 35 tuổi, từ 1/1/2027
     socialPension: 540000, socialAge: 75, // trợ cấp hưu trí xã hội, từ 1/7/2026
     soldier: [0.40, 0.45, 0.50, 0.60],  // phụ cấp quân hàm: binh nhì, binh nhất, hạ sĩ, trung sĩ (x lương cơ sở)
-    discharge: 10                       // xuất ngũ sau 24 tháng: 2 x 2 + 6 tháng lương cơ sở
+    discharge: 13                       // xuất ngũ sau 24 tháng: 3 x 2 + 7 tháng lương cơ sở (Nghị định 464/2026, từ 1/1/2027)
   };
 
   const cl = (x, a, b) => Math.max(a, Math.min(b, x));

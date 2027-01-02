@@ -39,7 +39,7 @@ test('teaching at a centre is legal, taxed and capped at 200 hours', () => {
 test('illegal tutoring gets caught often, first a warning, then dismissal', () => {
   let caught = 0, fired = 0; for (let i = 1; i <= 300; i++) {
     const S = teach(i, HN); SY.setTut(S, i % 2 ? 'nha' : 'lop'); SY.tutYear(S, SY.G(S));
-    if (S.tut.bad) { caught++; assert.ok(S.job && S.job.disc); assert.equal(S.tut.m, ''); assert.equal(S.tut.last.v, 0); S.tut.bad = 1; S.tut.m = 'lop'; SY.tutCaught(S, SY.G(S), 0); if (!S.job && S.fl.dismissed) fired++; }
+    if (S.tut.bad) { caught++; assert.ok(S.job && S.job.disc); assert.equal(S.tut.m, ''); assert.equal(S.tut.last.v, 0); S.tut.bad = 1; S.tut.m = 'lop'; const c0 = S.cash, v = SY.tutCaught(S, SY.G(S), 0, 1); assert.ok(v >= 5e6 && v <= 10e6 && c0 - S.cash === v, 'fined within the legal range'); if (!S.job && S.fl.dismissed) fired++; }
   } assert.ok(caught > 80 && caught < 145, 'caught ' + caught); assert.equal(fired, caught);
 });
 test('a public teacher opens a centre by leaving, or lets the spouse run one', () => {

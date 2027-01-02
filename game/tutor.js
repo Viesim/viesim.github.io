@@ -26,14 +26,16 @@
   /* người có tiếng dạy hay thì mở lớp có sẵn học trò; người ngoài ngành thì khó hơn */
   SY.tutHead = S => (S.tut ? S.tut.f * 0.16 : 0) + (S.edu.deg.some(d => d.f === 'education') || S.fl.supham ? 3 : S.tut && S.tut.y ? 0 : -6);
 
-  /* dùng khi bị phát hiện, cả trong sự kiện: hoàn tiền, kỷ luật. Lần đầu cảnh cáo, lần sau buộc thôi việc: thông số trò chơi, vì nghị định phạt tiền mới là dự thảo */
-  SY.tutCaught = function (S, g, back) {
-    const h = get(S), pub = isTut(S) && isTut(S).pub; h.bad++; h.m = ''; h.h = 0; h.f = clamp(h.f - 25); if (back) g.pay(back);
-    log(S, X('Đường dây nóng nhận đơn về lớp dạy thêm của bạn.{b} Lớp phải dừng.', 'The hotline receives a complaint about your tutoring.{b} The class must stop.', { b: back ? X(' Bạn trả lại phụ huynh {v}.', ' You repay parents {v}.', { v: M(back) }) : ['', ''] }), 'work');
+  /* dùng khi bị phát hiện, cả trong sự kiện: hoàn tiền, kỷ luật. Lần đầu cảnh cáo, lần sau buộc thôi việc: thông số trò chơi.
+     fine: phạt tiền 5 đến 10 triệu với cá nhân khi dạy thu tiền học sinh mình đang dạy, hoặc giáo viên trường công điều hành dạy thêm ngoài trường (Nghị định 466/2026, Điều 21) */
+  SY.TUTFINE = [5e6, 10e6]; SY.tutFine = S => SY.ri(S, 10, 20) * 5e5;
+  SY.tutCaught = function (S, g, back, fine) {
+    const h = get(S), pub = isTut(S) && isTut(S).pub; h.bad++; h.m = ''; h.h = 0; h.f = clamp(h.f - 25); const ph = fine ? SY.tutFine(S) : 0; if (back + ph) g.pay(back + ph);
+    log(S, X('Đường dây nóng nhận đơn về lớp dạy thêm của bạn.{b}{p} Lớp phải dừng.', 'The hotline receives a complaint about your tutoring.{b}{p} The class must stop.', { b: back ? X(' Bạn trả lại phụ huynh {v}.', ' You repay parents {v}.', { v: M(back) }) : ['', ''], p: ph ? X(' Bạn bị phạt {v}.', ' You are fined {v}.', { v: M(ph) }) : ['', ''] }), 'work');
     g.fx({ joy: -10, rep: -10 });
     if (pub) SY.discipline(S, h.bad > 1 ? 4 : 2);
     else if (h.bad > 1) { log(S, ['Trường chấm dứt hợp đồng với bạn.', 'The school ends your contract.'], 'work'); SY.leaveJob(S, 'fired'); }
-    S.d = null;
+    S.d = null; return ph;
   };
 
   /* ---------- one year ---------- */
@@ -55,7 +57,7 @@
       h.f = clamp(h.f + 1.5 + h.h + (S.st.iq - 65) * 0.05 + (h.f > 70 ? -2 : 0)); g.fx({ hp: [0, 0, -1, -2][h.h], joy: [0, 0, -1, -3][h.h] }).perf([0, 0, -1, -3][h.h]); S.d = null;
       log(S, X('Bạn dạy {h} giờ ở trung tâm, nhận {v} sau thuế.', 'You teach {h} hours at the centre and earn {v} after tax.', { h: SY.TUTH[h.h], v: M(net) }), 'work'); return;
     }
-    if (chance(S, SY.TUTRISK[m])) { h.last = { a: S.age - 1, v: 0, m }; SY.tutCaught(S, g, 0); return; }
+    if (chance(S, SY.TUTRISK[m])) { h.last = { a: S.age - 1, v: 0, m }; SY.tutCaught(S, g, 0, 1); return; }
     S.cash += v; h.sum += v; h.last = { a: S.age - 1, v, m }; h.f = clamp(h.f + 1); g.fx({ hp: -2, joy: -3, rep: m === 'lop' ? -4 : -2 }).perf(-3); S.d = null;
     log(S, X(m === 'nha' ? 'Lớp chui ở nhà thu {v}. Bạn giật mình mỗi khi có người bấm chuông.' : 'Bạn thu {v} tiền dạy thêm chính học sinh lớp mình. Em nào không học thêm thì ít dám giơ tay.', m === 'nha' ? 'The secret class at home brings in {v}. You jump whenever the doorbell rings.' : 'You collect {v} for tutoring your own pupils. Those who do not come rarely raise their hands.', { v: M(v) }), 'work');
   };
