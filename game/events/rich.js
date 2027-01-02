@@ -1,7 +1,7 @@
 /* Sơ Yếu Lý Lịch: questions that only come up in a well-off or rich family (S.fam.q from 6 to 8). */
 (function (SY) {
   'use strict';
-  const { E, c, bet, pupil } = SY.kit, M = SY.M;
+  const { E, c, bet, pupil, free } = SY.kit, M = SY.M;
   const at = (n, f) => (S, g) => S.fam.q >= n && !!g.parent() && (!f || f(S, g));
   /* nhà sa sút: tụt n bậc, không xuống dưới bậc trung bình */
   const fall = (S, n) => { const q = Math.max(3, S.fam.q - n); S.fam.inc = Math.round(S.fam.inc * SY.ECO.q[q - 1] / SY.ECO.q[S.fam.q - 1] / 1e5) * 1e5; S.fam.q = q; };
@@ -28,11 +28,11 @@
     c(['Nhận, và ở gần', 'Accept, and live close by'], { joy: 5, bond: { parents: 6 } }, ['Mẹ có chìa khóa dự phòng. Tủ lạnh nhà bạn từ đó chưa bao giờ trống.', 'Your mother has a spare key. Your fridge has not been empty since.'], { f: (S, g, p) => { g.fx({ cash: p.v }); } }),
     c(['Chỉ nhận một nửa, có giấy vay', 'Take half, as a written loan'], { joy: 3, rep: 2, iq: 1 }, ['Bố giữ tờ giấy trong ngăn kéo. Năm nào ông cũng quên đòi.', 'Dad keeps the paper in a drawer. Every year he forgets to ask for the money.'], { f: (S, g, p) => { g.fx({ cash: Math.round(p.v / 2e6) * 1e6 }); } }),
     c(['Cảm ơn, để con tự lo', 'Thank them, and manage alone'], { joy: 4, rep: 4, bond: { parents: 2 } }, ['Bạn thuê một phòng có cửa sổ nhìn sang tường. Bức tường ấy là của riêng bạn.', 'You rent a room whose window faces a wall. It is your own wall.'])],
-    { when: at(7), w: 4, p: S => { const v = Math.min(6e9, Math.round(S.fam.inc * 8 / 1e8) * 1e8); return { v, V: M(v) }; } });
+    { when: at(7, free), w: 4, p: S => { const v = Math.min(6e9, Math.round(S.fam.inc * 8 / 1e8) * 1e8); return { v, V: M(v) }; } });
   E('gi_congty', 'work', [23, 42], ['Chiếc ghế trống trong phòng họp', 'The empty chair in the meeting room'], ['Bố dẫn bạn tới công ty gia đình, chỉ vào một chiếc ghế: "Chỗ này để dành cho con". Hai mươi người trong phòng nhìn bạn.', 'Your father takes you to the family firm and points at a chair: "That one is yours." Twenty people look at you.'], [
     c(['Xin xuống kho học việc trước', 'Ask to start in the warehouse'], { iq: 3, rep: 5, hp: -2, bond: { father: 5 } }, ['Ba tháng sau bạn biết tên cả kho và biết kho thiếu gì. Trong phòng họp chưa ai biết điều đó.', 'Three months later you know every name in the warehouse and what it lacks. Nobody in the meeting room does.']),
     c(['Phụ hai buổi tối một tuần', 'Help out two evenings a week'], { hp: -2, joy: -1, iq: 1, cash: 60e6, bond: { father: 2 } }, ['Bạn giữ việc của mình và sửa giúp công ty một bảng tính đã sai từ sáu năm trước.', 'You keep your own work, and fix a spreadsheet that has been wrong for six years.']),
-    c(['"Con muốn làm việc khác"', '"I want to do something else"'], { joy: 6, bond: { father: -7 } }, ['Bố im lặng cả quãng đường về. Tới cổng ông nói: "Ghế vẫn để đó".', 'He is silent all the way home. At the gate he says: "The chair stays."'])], { when: at(7), w: 3 });
+    c(['"Con muốn làm việc khác"', '"I want to do something else"'], { joy: 6, bond: { father: -7 } }, ['Bố im lặng cả quãng đường về. Tới cổng ông nói: "Ghế vẫn để đó".', 'He is silent all the way home. At the gate he says: "The chair stays."'])], { when: at(7, free), w: 3 });
   E('gi_songgio', 'money', [15, 50], ['Đơn hàng bị hủy', 'Cancelled orders'], ['Việc làm ăn của bố mẹ gặp chuyện: khách lớn nhất hủy đơn, ngân hàng gọi hai lần một ngày. Bố mẹ hỏi ý bạn, lần đầu tiên.', 'Your parents\' business is in trouble: the biggest client has cancelled and the bank rings twice a day. For the first time they ask what you think.'], [
     c(['Bán bớt tài sản, trả đủ lương cho mọi người', 'Sell assets and pay everyone in full'], { joy: -4, rep: 6, bond: { parents: 6 } }, ['Nhà bạn dọn sang chỗ nhỏ hơn. Không ai trong công ty bị nợ lương, và Tết năm đó khách tới chúc còn đông hơn trước.', 'You move somewhere smaller. Nobody goes unpaid, and more visitors come at Tết than ever before.'], { f: S => { fall(S, 1); } }),
     bet(['Vay thêm, cố giữ', 'Borrow more and hold on'], 0.45, [{ joy: 6, bond: { parents: 4 } }, ['Tháng thứ bảy khách quay lại. Bố già đi năm tuổi trong nửa năm, nhưng công ty còn.', 'In the seventh month the client returns. Your father has aged five years in half a year, but the firm is still there.']],

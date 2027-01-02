@@ -1,7 +1,7 @@
-# Save-code server
+# The game's server
 
-A Cloudflare Worker with one D1 table. It stores saves that the game has already encrypted, so nothing here can be read.
-`worker.js` is the whole server and `wrangler.jsonc` its settings. `tests/cloud.test.js` tests it together with the game's screens.
+A Cloudflare Worker with one D1 database: save codes (encrypted by the game, so nothing can be read here), the board for the life of the day, and totals of the answers to big decisions. Tables are made on first use.
+`worker.js` is the whole server and `wrangler.jsonc` its settings. `tests/cloud.test.js` and `tests/daily.test.js` test it together with the game's screens.
 
 **Put it online or update it** (Node and a free Cloudflare account needed), from this folder:
 

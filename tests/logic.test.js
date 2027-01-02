@@ -24,7 +24,7 @@ test('the five-year graduate allowance is given once in a lifetime', () => {
   const S = mk(23); S.edu.deg.push({ lv: 'dh', f: 'it', gpa: 3.8, a: 22 }); S.fl.nckhq = 1; const old = SY.awTalent; SY.awTalent = () => true; try { const b = { lv: 'x', n: X, prov: 0 }; SY.joinCivil(S, b, {}); eq(S.job.tal, 5); S.age = 26; SY.joinCivil(S, b, {}); eq(S.job.tal, 2); S.age = 29; SY.joinCivil(S, b, {}); eq(S.job.tal, 0); } finally { SY.awTalent = old; }
 });
 test('labour abroad: no rent or meals charged at home, and you come back to where you lived', () => {
-  const S = mk(25); S.me.p = 5; S.fl.moved = 1; SY.goAbroad(S, 'jp'); eq(SY.costs(S).live, 0); eq(SY.costs(S).rent, 0); S.abroad.left = 1; next(S); SY.workYear(S); eq(S.abroad, null); eq(S.me.p, 5); eq(SY.costs(S).live, 0); next(S); assert.ok(SY.costs(S).live > 0);
+  const S = mk(25); S.me.p = 5; S.fl.moved = 1; SY.goAbroad(S, 'jp'); eq(SY.costs(S).live, 0); eq(SY.costs(S).rent, 0); S.abroad.left = 1; next(S); SY.workYear(S); eq(S.q.filter(q => q.id === 'xk_het').length, 1); S.q = S.q.filter(q => q.id === 'xk_het'); SY.choose(S, 0); eq(S.abroad, null); eq(S.me.p, 5); eq(SY.costs(S).live, 0); next(S); assert.ok(SY.costs(S).live > 0);
 });
 test('the visa is settled before a lay-off, and a divorce ends the family visa costs', () => {
   const S = mk(66); S.abroad = { st: 2, sc: 0, ct: 'jp', lv: 'dh', f: 'it', y: 5, len: 4, gs: [], left: 1, wy: 2, o: 0, j: 0, g: 6e8, g0: 6e8, sty: 1, v: 'work', fam: 1, h: 0 }; next(S); SY.osWorkYear(S, SY.G(S)); eq(S.q[0].id, 'os_hetvisa'); eq(S.abroad.fam, undefined);

@@ -136,7 +136,7 @@
     if (S.fl.trying && (S.me.sex === 'F' ? S.age : sp ? sp.age : 0) >= 50) { S.fl.trying = 0; log(S, ['Hai vợ chồng thôi chờ thêm con. Cái nôi trong kho được lau sạch rồi cho hàng xóm.', 'You stop waiting for another child. The cot in the storeroom is wiped clean and given to the neighbours.'], 'love'); }
     if (S.fl.trying && sp && sp.sex !== S.me.sex && !S.fl.preg && !SY.apart(S) && !SY.sepd(S)) {
       const f = S.me.sex === 'F' ? S.age : sp.age;
-      if (chance(S, f < 30 ? 0.72 : f < 35 ? 0.58 : f < 40 ? 0.36 : f < 44 ? 0.12 : 0.01)) { S.fl.preg = 1; S.fl.trying = 0; log(S, S.me.sex === 'F' ? ['Que thử hai vạch. Bạn có thai.', 'Two lines on the test. You are pregnant.'] : X('Que thử hai vạch. {n} có thai.', 'Two lines on the test. {n} is pregnant.', { n: short(sp.n) }), 'love'); }
+      if (!chance(S, (f < 30 ? 0.76 : f < 35 ? 0.63 : f < 40 ? 0.4 : f < 44 ? 0.13 : 0.01) * SY.ttcK(S))) SY.ttcMiss(S); else { S.fl.preg = 1; S.fl.trying = 0; log(S, S.me.sex === 'F' ? ['Que thử hai vạch. Bạn có thai.', 'Two lines on the test. You are pregnant.'] : X('Que thử hai vạch. {n} có thai.', 'Two lines on the test. {n} is pregnant.', { n: short(sp.n) }), 'love'); }
     }
   };
 
@@ -187,7 +187,7 @@
       case 'wed': S.d = null; SY.enqueue(S, 'm_cuoi', { id: r.id }); return null;
       case 'part': r.role = 'ex'; g.fx({ joy: -7 }); t = X('Bạn chia tay {n}.', 'You break up with {n}.', { n }); break;
       case 'trip': g.pay(12e6); g.bond(r, ri(S, 8, 14)).fx({ joy: 6 }); t = pick(S, [X('Bạn và {n} đi biển ba ngày, về cháy nắng nhưng vui.', 'You and {n} spend three days at the beach and come home sunburnt and happy.', { n }), X('Bạn và {n} lên Đà Lạt, sáng nào cũng ngủ nướng.', 'You and {n} go to Đà Lạt and sleep in every morning.', { n })]); break;
-      case 'baby': S.fl.trying = S.fl.trying ? 0 : 1; t = S.fl.trying ? ['Hai vợ chồng quyết định sinh con.', 'You decide to try for a child.'] : ['Hai vợ chồng tạm gác chuyện sinh con.', 'You put the idea of a child aside for now.']; break;
+      case 'baby': S.fl.trying = S.fl.trying ? 0 : 1; if (S.ttc) delete S.ttc.end; t = S.fl.trying ? ['Hai vợ chồng quyết định sinh con.', 'You decide to try for a child.'] : ['Hai vợ chồng tạm gác chuyện sinh con.', 'You put the idea of a child aside for now.']; break;
       case 'split': S.d = null; SY.enqueue(S, 'm_lyhon', { id: r.id }); return null;
       case 'teach': g.bond(r, ri(S, 2, 7)); r.iq = clamp(r.iq + 2); t = X('Bạn kèm {n} làm toán. Cả hai cùng cáu, cùng cười.', 'You help {n} with maths. You both get cross, then laugh.', { n }); break;
       case 'extra': g.pay(12e6); r.iq = clamp(r.iq + 3); t = X('Bạn đăng ký cho {n} học thêm ở trung tâm có đăng ký kinh doanh.', 'You sign {n} up at a registered tutoring centre.', { n }); break;

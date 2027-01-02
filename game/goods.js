@@ -46,6 +46,9 @@
   /* nơi du lịch giá lên xuống mạnh hơn */
   SY.zoneVol = a => { const z = SY.zoneKind(a); return z === 'b' || z === 't' ? 0.09 : 0.06; };
   /* nuôi xe một năm: xe càng đắt càng tốn. Ước tính */
+  /* đất để không: 0,2% một năm (Luật 33/2026/QH16). Cơ quan chức năng mới là nơi xác định đất bỏ hoang, trò chơi coi đất không dùng quá hai năm là bỏ hoang và tính trên giá thị trường: đơn giản hóa */
+  SY.IDLE = 0.002; SY.idle = a => a.k === 'land' && !a.farm && !a.bl && a.let !== 1 && (a.y || 0) >= 2;
+  SY.idleTax = S => S.year < 2027 ? 0 : Math.round(S.assets.reduce((s, a) => s + (SY.idle(a) ? a.v * SY.IDLE : 0), 0) * (S.year === 2027 ? 0.5 : 1));
   SY.upkeep = a => { const v = a.c || a.v || 0, x = VT[a.id]; return Math.round(a.k === 'car' ? (x && x.ev ? 20e6 : 30e6) + Math.max(0, v - 1100e6) * 0.04 : a.k === 'moto' ? (x && x.ev ? 4e6 : 6e6) + Math.max(0, v - 100e6) * 0.05 : 0); };
   SY.zoneSells = (P, z, x) => x.at.includes(z[7]) && (!x.city || P.big) && z[x.w === 1 ? 3 : 4] > 0;
 })(globalThis.SY = globalThis.SY || {});

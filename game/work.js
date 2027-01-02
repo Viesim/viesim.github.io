@@ -99,7 +99,7 @@
     if (deg && deg.gpa) p += (deg.gpa - 2.9) * 0.16;
     const po = SY.prOf(S); if (po !== null) p += SY.prOdds(po, b.lv);   // tên trường: overseas.js
     p += SY.beaOdds(S, o) + SY.fameOdds(S, o);       // nhan sắc, tiếng tăm: trait.js
-    if (b.k === 'fdi') p += S.fl.ielts ? 0.06 : -0.09;
+    if (b.k === 'fdi') p += (S.fl.ielts ? 0.06 : -0.09) + (S.fl.langk || 0) * 0.05;   // tiếng học được khi đi làm ở nước ngoài
     if (b.k === 'soe') p -= 0.1;
     if (b.lv > 4) p -= 0.3;
     if (S.fl.intern && o.f.length) p += 0.08;
@@ -283,17 +283,17 @@
   };
 
   /* ---------- working abroad ---------- */
-  SY.goAbroad = function (S, c) {
+  SY.goAbroad = function (S, c, br) {
     const D = SY.ABROAD[c], g = SY.G(S);
-    if (D.fee) g.pay(D.fee);
-    let dep = D.dep;
+    if (D.fee && !br) g.pay(D.fee);
+    let dep = br ? 0 : D.dep;
     if (dep) { if (g.can(dep)) g.pay(dep); else { SY.borrow(S, 'policy', dep, D.yrs); } }
     S.d = null;
     if (S.job) SY.leaveJob(S, 'switch'); SY.docStop(S); delete S.fl.retake;
     if (S.edu.pg) { S.edu.pg = null; log(S, ['Bạn dừng việc học sau đại học để đi.', 'You stop your graduate studies to go.'], 'edu'); }
     S.abroad = { c, left: D.yrs, y: 0, dep, mv: S.fl.moved ? 1 : 0 };
     S.hist.push({ k: 'abroad', c, a: S.age, z: null });
-    log(S, X('Bạn sang {n} làm việc theo hợp đồng {y} năm, chi phí trước khi đi {f}{q}.', 'You leave for {n} on a {y}-year contract. Costs before departure: {f}{q}.', { n: D.t, y: D.yrs, f: M(D.fee), q: D.dep ? X(', ký quỹ hoặc tạm ứng {d}', ', plus a refundable {d}', { d: M(D.dep) }) : ['', ''] }), 'work');
+    if (br) S.abroad.br = 1; else log(S, X('Bạn sang {n} làm việc theo hợp đồng {y} năm, chi phí trước khi đi {f}{q}.', 'You leave for {n} on a {y}-year contract. Costs before departure: {f}{q}.', { n: D.t, y: D.yrs, f: M(D.fee), q: D.dep ? X(', ký quỹ hoặc tạm ứng {d}', ', plus a refundable {d}', { d: M(D.dep) }) : ['', ''] }), 'work');
     S.fl.moved = 1;
   };
   SY.ABROAD = {
@@ -305,17 +305,12 @@
     de: { t: ['Đức', 'Germany'], pg: ['Điều dưỡng, học tiếng miễn phí', 'Nursing, with free language training'], fee: 10e6, dep: 0, pay: 80e6, bonus: 0, save: 0.35, yrs: 5, min: 18, max: 38, pass: 0.6, f: ['nursing'] }
   };
   function abroadYear(S, g) {
-    const a = S.abroad, D = SY.ABROAD[a.c];
-    const sv = Math.round(D.pay * D.save * 12 * (0.85 + rnd(S) * 0.3) / 1e6) * 1e6;
-    S.cash += sv; S.tot.gross += D.pay * 12; S.fl.abroadYrs = (S.fl.abroadYrs || 0) + 1; a.left--; a.y++;
+    const a = S.abroad, D = SY.ABROAD[a.c]; if (SY.illegalYear(S, g)) return;
+    const k = SY.abPay(S), sv = Math.round(D.pay * k * D.save * 12 * (0.85 + rnd(S) * 0.3) / 1e6) * 1e6;
+    S.cash += sv; S.tot.gross += Math.round(D.pay * k * 12); S.fl.abroadYrs = (S.fl.abroadYrs || 0) + 1; a.left--; a.y++;
     g.fx({ joy: -4, hp: -1 }); S.d = null;
     log(S, X('Một năm ở {n}: bạn gửi về được {v}.', 'A year in {n}: you save and send home {v}.', { n: D.t, v: M(sv) }), 'work');
-    if (a.left <= 0) {
-      const back = (a.dep || 0) + D.bonus; S.cash += back;
-      SY.endAbroad(S); S.fl.back = a.c; S.fl.lang = a.c;
-      log(S, back ? X('Hết hợp đồng, bạn về nước và nhận {b} tiền hoàn ký quỹ hoặc hỗ trợ về nước.', 'The contract ends and you come home, with {b} back from your deposit or as a return bonus.', { b: M(back) }) : ['Hết hợp đồng, bạn về nước.', 'The contract ends and you come home.'], 'work');
-      g.fx({ joy: 9, rep: 2 }); S.d = null;
-    }
+    if (a.left <= 0) SY.enqueue(S, 'xk_het');                 // về, xin ở thêm, hay ở lại trái phép: events/abroad.js
   }
 
   /* về nước: ở lại đúng nơi mình sống trước khi đi */

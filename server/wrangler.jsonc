@@ -11,7 +11,7 @@
     { "name": "READS", "namespace_id": "1001", "simple": { "limit": 60, "period": 60 } },
     { "name": "WRITES", "namespace_id": "1002", "simple": { "limit": 30, "period": 60 } }
   ],
-  // Once a day: delete saves nobody has touched for a year
+  // Once a day: delete saves nobody has touched for a year, and daily boards older than 30 days
   "triggers": { "crons": ["17 19 * * *"] },
   "observability": { "enabled": false }
 }

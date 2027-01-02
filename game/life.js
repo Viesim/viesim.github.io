@@ -138,6 +138,7 @@
       if (chance(S, q)) relDies(S, r, g);
     }
   }
+  SY.relDies = relDies;
   function relDies(S, r, g) {
     r.alive = false; r.dy = S.year;
     if (r.role === 'ex') return;
@@ -201,7 +202,8 @@
     /* học hoặc làm ở nước ngoài: phần ăn ở của mình đã tính trong chi phí bên đó, ở nhà chỉ còn vợ chồng con cái chưa đi cùng */
     if (S.abroad || S.yr.away) { const f = S.abroad && S.abroad.fam; o.live = Math.round(o.live * (sp && !f ? 0.42 : 0)); if (f || !sp && !o.kids) o.rent = 0; if (f) o.kids = 0; }
     SY.eldCosts(S, o); o.care = (o.care || 0) + SY.mateCost(S) + SY.careCost(S) + SY.petCost(S);        // giúp việc, ở riêng, chăm cha mẹ: kid.js; thú cưng: pet.js
-    o.total = o.live + o.rent + o.kids + o.sup + o.veh + o.care;
+    o.land = SY.idleTax(S);
+    o.total = o.live + o.rent + o.kids + o.sup + o.veh + o.care + o.land;
     return o;
   }
   SY.costs = costs;
@@ -236,7 +238,8 @@
     if (adult) {
       const c = costs(S), sp = g.spouse; c.med = S.yr.med || 0; led.out += c.med;
       if (sp && sp.net && !(S.abroad && S.abroad.fam)) { S.cash += sp.net; led.inc += sp.net; }
-      S.cash -= c.total; led.out += c.total; led.c = c;
+      S.cash -= c.total; led.out += c.total; led.c = c; S.tot.tax += c.land;
+      if (c.land && !S.fl.idle) { S.fl.idle = S.age; log(S, X('Mảnh đất bạn để không bị xác định là bỏ hoang. Thuế 0,2% một năm: {v}.', 'The plot you left unused is listed as abandoned. The tax is 0.2% a year: {v}.', { v: M(c.land) }), 'money'); }
       S.lastCost = c;
     }
     /* trả nợ */
@@ -399,7 +402,7 @@
     SY.illYear(S, G(S));
     if (S.age >= 18) { SY.cardYear(S, G(S)); moneyYear(S); } else SY.pocket(S);
     SY.familyYear(S); SY.homeYear(S, G(S)); SY.eldYear(S, G(S));
-    SY.palYear(S, G(S)); SY.hobYear(S, G(S)); SY.petYear(S, G(S)); SY.aiYear(S, G(S)); SY.bldYear(S, G(S)); SY.insYear(S, G(S));
+    SY.palYear(S, G(S)); SY.hobYear(S, G(S)); SY.petYear(S, G(S)); SY.aiYear(S, G(S)); SY.bldYear(S, G(S)); SY.insYear(S, G(S)); SY.roadYear(S); SY.blYear(S, G(S)); SY.rentYear(S, G(S));
     SY.sinYear(S);
     healthYear(S);
     mortality(S);

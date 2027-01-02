@@ -28,6 +28,7 @@
     olpai: [18, 24, ['Khi học đại học, lập đội ba người đi thi', 'At university, form a team of three and enter'], uni],
     icpc: [18, 24, ['Ở đại học, lập đội lập trình trong Hoạt động, mục Học hành', 'At university, form a programming team under Activities, Learning'], uni],
     thukhoa: [18, 26, ['Tốt nghiệp đại học với GPA từ 3,6', 'Graduate with a GPA of 3.6 or more'], uni],
+    dunglai: [24, 60, ['Cố có con nhiều năm không được, rồi cùng nhau dừng lại trong mục Chuyện có con', 'After years of trying for a child, decide together to stop, under Trying for a child'], S => !!S.ttc && S.ttc.y >= 1 && !S.ttc.end],
     lamhoa: [18, 100, ['Mở trang của người bạn đang giận trong Quan hệ rồi làm hòa', 'Open the page of a friend you fell out with and make peace'], S => SY.pals(S).some(r => r.pal.x)],
     bacthay: [6, 100, ['Tập một sở thích đều mỗi năm tới tay nghề 80', 'Practise one hobby every year to a skill of 80'], S => !!S.hob],
     giaiso: [12, 90, ['Sở thích đủ tay nghề thì có cuộc thi trong mục Sở thích', 'With enough skill, contests open under Hobbies'], S => !!S.hob],

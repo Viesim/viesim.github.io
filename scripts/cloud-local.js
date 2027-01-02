@@ -3,7 +3,7 @@
 const path = require('path'), { pathToFileURL } = require('url'), { DatabaseSync } = require('node:sqlite');
 function d1() {
   const s = new DatabaseSync(':memory:'), out = r => { if (!r) return null; const o = { ...r }; for (const k in o) if (o[k] instanceof Uint8Array) o[k] = Array.from(o[k]); return o; };   // D1 gives a BLOB back as an array of numbers
-  const st = (sql, v = []) => ({ bind: (...x) => st(sql, x.map(y => y instanceof ArrayBuffer ? new Uint8Array(y) : y)), first: async () => out(s.prepare(sql).get(...v)), run: async () => { const r = s.prepare(sql).run(...v); return { success: true, meta: { changes: Number(r.changes) } }; } });
+  const st = (sql, v = []) => ({ bind: (...x) => st(sql, x.map(y => y instanceof ArrayBuffer ? new Uint8Array(y) : y)), first: async () => out(s.prepare(sql).get(...v)), run: async () => { const q = s.prepare(sql); if (/^SELECT/.test(sql)) return { success: true, results: q.all(...v).map(out) }; const r = q.run(...v); return { success: true, results: [], meta: { changes: Number(r.changes) } }; } });
   return { prepare: q => st(q), batch: async l => { const r = []; for (const x of l) r.push(await x.run()); return r; }, raw: s };
 }
 async function server(o) {
