@@ -189,7 +189,7 @@
   };
   /* cho thuê hoặc lấy lại */
   SY.setLet = function (S, i, on) {
-    const a = S.assets[i]; if (!a || !SY.isProp(a) || a.noxh) return null; const live = a === SY.liveHome(S); a.let = on ? 1 : 0;
+    const a = S.assets[i]; if (!a || !SY.isProp(a) || a.noxh || a.bl) return null; const live = a === SY.liveHome(S); a.let = on ? 1 : 0;
     const t = on ? X('Bạn cho thuê {n}, dự kiến {v} một năm.', 'You let your {n} for about {v} a year.', { n: SY.low(a.n), v: M(a.v * SY.rentYield(a)) }) : X('Bạn lấy lại {n}, không cho thuê nữa.', 'You take back your {n} and stop letting it.', { n: SY.low(a.n) });
     if (on && live && !SY.liveHome(S)) { t[0] += ' Bạn sẽ phải thuê chỗ khác để ở.'; t[1] += ' You will have to rent somewhere else to live.'; }
     log(S, t, 'money'); return { t };
@@ -197,7 +197,7 @@
   /* xây trên đất ở: suất xây dựng là ước tính, nhà xong tính theo giá đất cộng 95% chi phí xây */
   SY.BUILD = [{ id: 'cap4', t: ['Nhà cấp 4', 'Single-storey house'], a: 70, c: 6e6 }, { id: 'ba', t: ['Nhà 3 tầng', 'Three-storey house'], a: 180, c: 8e6 }, { id: 'tro', t: ['Dãy trọ 10 phòng', 'Ten-room boarding house'], a: 220, c: 6.5e6 },
     { id: 'toa', t: ['Tòa nhà cho thuê 7 tầng', 'Seven-storey rental building'], a: 560, c: 9e6 }, { id: 'bietthu', t: ['Biệt thự', 'Villa'], a: 320, c: 13e6, m: 150 }];
-  SY.buildList = (S, i) => { const a = S.assets[i]; return a && a.k === 'land' && !a.farm ? SY.BUILD.filter(b => !b.m || ((SY.propType(a) || {}).m || 0) >= b.m).map(b => { const c = Math.round(b.a * b.c * (0.7 + 0.3 * SY.costK(a.p === undefined ? S.me.p : a.p)) / 1e6) * 1e6; return { id: b.id, t: b.t, a: b.a, c, off: S.cash + S.inv.dep < c }; }) : []; };
+  SY.buildList = (S, i) => { const a = S.assets[i]; return a && a.k === 'land' && !a.farm && !a.bl ? SY.BUILD.filter(b => !b.m || ((SY.propType(a) || {}).m || 0) >= b.m).map(b => { const c = Math.round(b.a * b.c * (0.7 + 0.3 * SY.costK(a.p === undefined ? S.me.p : a.p)) / 1e6) * 1e6; return { id: b.id, t: b.t, a: b.a, c, off: S.cash + S.inv.dep < c }; }) : []; };
   SY.buildHouse = function (S, i, id) {
     const b = SY.buildList(S, i).find(x => x.id === id), a = S.assets[i], g = SY.G(S); if (!b || b.off || S.q.length) return null;
     g.pay(b.c); S.d = null; const land = a.n; Object.assign(a, { k: 'home', id: id === 'ba' ? 'ngo@' + (a.z || 0) : id + '@' + (a.z || 0), n: X('{b} trên {l}', '{b} on the {l}', { b: b.t, l: SY.low(land) }), v: Math.round(a.v + b.c * 0.95), c: a.c + b.c }); delete a.let;
@@ -206,7 +206,7 @@
     log(S, t, 'money'); return { t };
   };
   SY.saleOf = function (S, i) {
-    const a = S.assets[i]; if (!a) return null;
+    const a = S.assets[i]; if (!a) return null; if (a.bl) return { off: ['Đang xây dở, chưa bán được', 'Still under construction'] };
     if (a.noxh && a.y < LAW.noxhHold) return { off: X('Nhà ở xã hội chỉ được bán lại sau {n} năm', 'Social housing can be resold only after {n} years', { n: LAW.noxhHold }) };
     const prop = SY.isProp(a), homes = S.assets.filter(isRes).length, v = Math.round(a.v * (prop ? 0.98 : 0.9));   // nhà và đất ở đều tính vào diện duy nhất
     const tax = prop && !(homes === 1 && isRes(a) && a.y >= 1) ? Math.round(v * LAW.landRate) : 0;

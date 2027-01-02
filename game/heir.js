@@ -228,12 +228,16 @@
         z.off = z.ls ? z.off || 0 : run ? 0 : 1; if (!z.ls && !run) z.gu = 1; if (z.off) N.hist[z.h].z = a;
         if (N.biz || z.off) (N.more = N.more || []).push(z); else N.biz = z; z.hr = 1; take.push(x.own < 0.9995 ? X('{n} (giữ {o}%)', '{n} ({o}% of it)', { n: SY.low(SY.bizName(z)), o: SY.num(x.own * 100) }) : SY.low(SY.bizName(z)));
       }
-      for (const b of S.assets.filter(SY.isProp).sort((x, y) => y.v - x.v)) if (b.v <= left) { left -= b.v; const c = JSON.parse(JSON.stringify(b)); delete c.u; delete c.let; delete c.ry; N.assets.push(c); take.push(b.n); }
+      for (const b of S.assets.filter(SY.isProp).sort((x, y) => y.v - x.v)) if (b.v <= left) { left -= b.v; const c = JSON.parse(JSON.stringify(b)); delete c.u; delete c.let; delete c.ry; delete c.bl; N.assets.push(c); take.push(b.n); }
       if (a >= 18) N.cash += Math.round(left); else N.inv.dep += Math.round(left);
     }
 
+    /* bảo hiểm nhân thọ: trả thẳng cho người thụ hưởng, không qua di sản. Album và thú cưng ở lại với gia đình */
+    const ins = S.insr; if (ins && ins.v && kid) { const n = of(S, 'child').filter(x => x.alive).length, sv = N.rel.find(x => isPa(x) && x.alive); if (ins.to === 'kid') { const v = Math.round(ins.v / n); if (a >= 18) N.cash += v; else N.inv.dep += v; log(N, X('Công ty bảo hiểm trả phần của bạn: {v}.', 'The insurer pays your share: {v}.', { v: M(v) }), 'money'); } else if (sv) sv.est = (sv.est || 0) + Math.round(ins.v * 0.6); }
+    SY.albGive(S, N); if (kid && N.me.p === S.me.p && (S.pet || []).length) { N.pet = JSON.parse(JSON.stringify(S.pet)); N.ptid = S.ptid; for (const x of N.pet) x.v -= S.age - a; }
+
     /* nhà đất cha mẹ đã cho khi còn sống thì vốn là của người này rồi */
-    if (kid) for (const x of S.gave || []) if (x.id === r.id && !x.sold) { const c = JSON.parse(JSON.stringify(x.a)); delete c.u; delete c.let; delete c.ry; N.assets.push(c); log(N, X('{n} đã đứng tên bạn từ trước.', 'Your {m} has been in your name for some time.', { n: c.n[0], m: SY.low(c.n)[1] }), 'money'); }
+    if (kid) for (const x of S.gave || []) if (x.id === r.id && !x.sold) { const c = JSON.parse(JSON.stringify(x.a)); delete c.u; delete c.let; delete c.ry; delete c.bl; N.assets.push(c); log(N, X('{n} đã đứng tên bạn từ trước.', 'Your {m} has been in your name for some time.', { n: c.n[0], m: SY.low(c.n)[1] }), 'money'); }
 
     /* mở sổ */
     const who = S.me.sex === 'M' ? ['Bố bạn', 'Your father'] : ['Mẹ bạn', 'Your mother'], old = kid ? who : S.me.sex === 'M' ? ['Ông bạn', 'Your grandfather'] : ['Bà bạn', 'Your grandmother'];
@@ -246,7 +250,7 @@
     /* chuyện nhà của đời mới: những gì vừa nhận sẽ còn quay lại */
     const mates = E ? E.rows.filter(x => x.i === null && x.key !== h.key && S.rel.find(q => q.id === x.id).role === 'child').map(x => x.v) : [], mine = row ? row.v : 0;
     N.got = { v: got, h: N.assets.length ? 1 : 0, less: S.will && kid && mates.length && mine < 0.6 * Math.max(...mates) ? 1 : 0, more: S.will && kid && mates.length && mine > 1.6 * Math.min(...mates) ? 1 : 0 };
-    SY.mourn(N, N.rel.find(x => x.bl && !x.alive) || null, got);
+    SY.mourn(N, N.rel.find(x => x.bl && !x.alive) || null, got); if (N.albp && a >= 8 && a <= 95) SY.enqueue(N, 'alb_tim', { n: SY.short(S.me.n), k: N.albp.e.length, s: N.albp.sec.length });
     return N;
   };
 

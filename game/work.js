@@ -17,7 +17,7 @@
   function qualifies(S, o) {
     const E = S.edu, has = (lvs) => E.deg.some(d => lvs.includes(d.lv) && (!o.f.length || o.f.includes(d.f)));
     const any = (lvs) => E.deg.some(d => lvs.includes(d.lv));
-    const xp = (S.xp[o.id] || 0) >= 2;
+    const xp = (S.xp[o.id] || 0) >= 2; if ((S.rtr || []).includes(o.id)) return true;     // đã học lại nghề này: aijob.js
     switch (o.ed) {
       case 'none': return S.age >= 15;
       case 'thpt': return S.age >= 18 && (!!(E.exam && E.exam.pass) || any(['tc', 'cd', 'dh']) || xp);
@@ -79,7 +79,8 @@
       if (S.xp[o.id]) w *= 6;
       if (deg && ['dh', 'ths', 'ts'].includes(deg.lv) && ['none', 'thpt'].includes(o.ed)) w *= 0.16;
       if (used[o.id]) w *= 0.25 / used[o.id];
-      return w;
+      if ((S.rtr || []).includes(o.id)) w *= 7;
+      return w * SY.aiWant(S, o.id);
     };
     let guard = 0;
     while (out.length < 9 && guard++ < 80 && occs.length) {
@@ -106,7 +107,7 @@
     if (S.age > 45 && b.lv < 3) p -= 0.2;
     if (['none', 'thpt'].includes(o.ed)) p += 0.2;
     if (b.rp > 1) p -= (b.rp - 1) * 0.7;            // nơi có tiếng thì đông người nộp
-    p += SY.awOdds(S, b);                            // giải thưởng học thuật
+    p += SY.aiOdds(S, o.id) + SY.awOdds(S, b);                            // giải thưởng học thuật
     if (o.id === 'pilot') return clamp(p * 0.05, 0.005, 0.04);
     if (o.id === 'flight_attendant') p -= 0.35;
     return clamp(p, 0.05, 0.96);
@@ -221,13 +222,13 @@
     S.xp[o.id] = (S.xp[o.id] || 0) + 1; (S.top = S.top || {})[o.id] = Math.max(S.top[o.id] || 0, j.lv);
     if (j.k === 'gig') { j.gross = Math.round(j.gross * (0.94 + rnd(S) * 0.13) / 1e5) * 1e5; return; }
     /* tăng lương thực tế */
-    let r = SY.shockK(S, 'raise') - 0.005 + (j.perf - 45) / 900 + rnd(S) * 0.02;
+    let r = SY.shockK(S, 'raise') - 0.005 + (j.perf - 45) / 900 + rnd(S) * 0.02 + SY.aiRaise(S, o.id);
     const top = range(o, j.lv, j.e).r[1] * (j.lv > 4 ? SY.payK(SY.prov(S)) : 0.95) * SY.docK(S, o, j.lv);
     if (j.gross > top) r = Math.min(r, 0);
     j.gross = Math.round(j.gross * (1 + r) / 1e5) * 1e5;
     SY.climb(S);                                     // thăng tiến: career.js
     /* mất việc */
-    const risk = SY.shockK(S, 'lay') * ({ private: 0.022, fdi: 0.018, soe: 0.005 }[j.k] || 0.02) + (j.lv > 4 ? 0.015 : 0);   // năm khó khăn chung: shock.js; ghế cao dễ bị thay hơn
+    const risk = SY.shockK(S, 'lay') * SY.aiLay(S, o.id) * ({ private: 0.022, fdi: 0.018, soe: 0.005 }[j.k] || 0.02) + (j.lv > 4 ? 0.015 : 0);   // năm khó khăn chung: shock.js; ghế cao dễ bị thay hơn
     if (chance(S, risk + (j.perf < 28 ? 0.25 : j.lv > 4 && j.perf < 45 ? 0.15 : 0) + (S.age > 50 ? 0.01 : 0))) {
       const fired = j.perf < 28;
       log(S, X(fired ? '{e} chấm dứt hợp đồng vì bạn không hoàn thành công việc.' : '{e} cắt giảm nhân sự và bạn có tên trong danh sách.', fired ? '{e} ends your contract for poor performance.' : '{e} cuts staff and your name is on the list.', { e: SY.empName(j) }), 'work');
@@ -348,17 +349,18 @@
     S.cash += Math.round(SY.soldierPay(S.mil.y));
     g.fx({ hp: 4, joy: -2 }); S.d = null;
     if (S.mil.y >= 2) {
-      const end = LAW.ref * LAW.discharge;
+      const end = LAW.ref * LAW.discharge, was = S.mil;
       S.cash += end; S.fl.vet = 1; S.mil = null;
       log(S, X('Bạn hoàn thành nghĩa vụ quân sự, xuất ngũ với {v} trợ cấp một lần và thẻ học nghề.', 'You finish military service and are discharged with a {v} lump sum and a vocational training card.', { v: M(end) }), 'gov');
       g.fx({ joy: 7, rep: 4 }); S.d = null; g.ach('xuatngu');
       if (S.fl.reserve) { const r = S.fl.reserve; S.fl.reserve = null; S.edu.uni = r; S.edu.lv = 'uni'; log(S, ['Trường vẫn giữ kết quả trúng tuyển, bạn vào học tiếp.', 'Your university place was kept for you and you go back to study.'], 'edu'); }
+      SY.milEnd(S, was);
     } else log(S, ['Năm đầu trong quân ngũ: gấp chăn vuông, dậy 5 giờ, ăn cơm đúng 10 phút.', 'First year in the army: square blankets, up at five, meals in ten minutes.'], 'gov');
   }
   SY.enlist = function (S) {
-    if (S.job) SY.leaveJob(S, 'switch'); SY.docStop(S);
+    SY.milHold(S); if (S.job) SY.leaveJob(S, 'switch'); SY.docStop(S);
     if (S.edu.uni) { S.fl.reserve = S.edu.uni; S.edu.uni = null; S.edu.lv = 'done'; }
-    S.mil = { y: 0 };
+    S.mil = { y: 0 }; SY.enqueue(S, 'mil_donvi');
     log(S, ['Bạn lên đường nhập ngũ, thời hạn 24 tháng.', 'You report for 24 months of military service.'], 'gov');
   };
 })(globalThis.SY = globalThis.SY || {});

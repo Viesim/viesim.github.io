@@ -91,8 +91,18 @@ function play(seed, mode, opt) {
       if (R() < 0.2) say(SY.shareSet(S), 'share');
       { const l = SY.offActs(S).filter(a => { checkText(a.l, a.id); checkText(a.s, a.id); checkText(a.off, a.id); return !a.off; }); if (l.length && !S.q.length) say(SY.doOff(S, rnd(l).id), 'office'); }
       if ((S.sec || []).length && R() < 0.1 && !S.q.length) say(SY.secTell(S, S.sec[0].k), 'secret');
+      /* old friends, hobbies, pets, building, insurance, AI */
+      const chk = l => l.filter(a => { checkText(a.l, a.id); if (a.s) checkText(a.s, a.id); if (a.off) checkText(a.off, a.id); return !a.off; }), all = mode === 'random';
+      if (S.grp) { if (R() < 0.4) say(SY.palMeet(S), 'palMeet'); if (R() < 0.1) say(SY.palFund(S), 'palFund'); for (const r of SY.pals(S)) { const l = chk(SY.palActs(S, r)); if (l.length && !S.q.length && R() < 0.3) say(SY.doPal(S, r, rnd(l).id), 'pal'); } } else if (R() < 0.1) say(SY.palFind(S), 'palFind');
+      { const k = R() < 0.75 && SY.hobTop(S) || rnd(Object.keys(SY.HOB)); if (S.hob && S.hob[k] || R() < 0.2) say(SY.hobPlay(S, k, R() < 0.3 ? 'thay' : 'tu'), 'hob'); const l = chk(SY.hobActs(S, k)); if (l.length && !S.q.length) say(SY.doHob(S, rnd(l).id), 'hobdo'); }
+      if (SY.pets(S).length ? R() < 0.05 : R() < 0.08) say(SY.petTake(S, rnd(['cho', 'meo']), rnd(['cuu', 'mua'])), 'petTake'); for (const x of SY.pets(S)) { const l = chk(SY.petActs(S, x)); if (l.length && !S.q.length) say(SY.doPet(S, x.id, rnd(l).id), 'pet'); }
+      { const i = S.assets.findIndex(a => a.k === 'land'); if (i >= 0 && !S.bld) { const o = { id: rnd(Object.keys(SY.BTYPE)), fin: 1 + pickI(3), by: rnd(Object.keys(SY.BBY)), des: pickI(2) }; const off = SY.bldOff(S, S.assets[i], o); if (off) checkText(off, 'bldOff'); else say(SY.bldStart(S, i, o), 'bld'); } const h = S.assets.findIndex(a => a.k === 'home'), l = h >= 0 ? chk(SY.fixActs(S, S.assets[h])) : []; if (l.length && !S.q.length && R() < 0.08) say(SY.doFix(S, h, rnd(l).id), 'fix'); }
+      if (R() < 0.12 && !S.q.length) { const w = rnd(['me', 'sp']), k = rnd(['tk', 'hh']), i = pickI(all ? 3 : 1), h = R() < 0.5 ? 'giau' : 'that'; if (S.ins && S.ins[w]) { if (R() < 0.15) say(SY.insStop(S, w), 'insStop'); else if (S.ins[w] && S.ins[w].lap) say(SY.insRedo(S, w), 'insRedo'); else if (R() < 0.3) say(SY.insTell(S), 'insTell'); } else { const off = SY.insOff(S, w, k, SY.INSUM[i], h); if (off) checkText(off, 'insOff'); else say(SY.insBuy(S, w, k, i, h), 'insBuy'); } }
+      if (S.year > 2030 && SY.isCorp(S) && R() < 0.25) say(SY.aiLearn(S), 'ai'); if (R() < 0.03 && !S.q.length) { const l = SY.retrainList(S); if (l.length) { const x = rnd(l.slice(0, 8)); checkText(x.t, 'rt'); say(SY.retrain(S, x.id), 'retrain'); } }
       if (!S.alive) break;
     }
+    if (SY.milOn(S) && !S.q.length) for (let n = 0; n < 2; n++) { const l = SY.milActs(S).filter(a => { checkText(a.l, a.id); checkText(a.s, a.id); return !a.off; }); if (l.length && !S.q.length && R() < 0.8) { const r = SY.doMil(S, l[pickI(l.length)].id); if (r) { checkText(r.t, 'mil'); stat.mil = 1; } drain(); } }
+    for (const e of S.alb || []) checkText(SY.albText(e), 'album');
     /* a life in sport */
     if (!S.sp && !S.q.length) { const ks = Object.keys(SY.SPK).filter(k => !SY.spStartOff(S, k)); if (ks.length && R() < (mode === 'random' ? 0.12 : 0.012)) checkText((SY.spStart(S, ks[pickI(ks.length)]) || {}).t, 'sport'); }
     if (S.sp) { stat.sport = 1; const s = S.sp;

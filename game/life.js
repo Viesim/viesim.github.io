@@ -161,6 +161,8 @@
     SY.mourn(S, r, got); if (got) SY.sibSplit(S, got);
   }
 
+  SY.relDies = relDies;
+
   /* ---------- money ---------- */
   SY.rateOf = k => ({ cons: real(ECO.consNom), home: real(ECO.homeNom), noxh: real(ECO.nhxhNom), stu: Math.max(0, real(ECO.stuNom)), stem: Math.max(0.005, real(ECO.stemNom)), biz: real(ECO.consNom - 0.05), firm: real(0.09), policy: Math.max(0.005, real(0.066)), car: real(ECO.homeNom + 0.01), duhoc: real(ECO.homeNom + 0.01) }[k] || 0.08);
   SY.borrow = function (S, k, amt, yrs, why) {
@@ -198,7 +200,7 @@
     o.veh = S.assets.reduce((s, a) => s + SY.upkeep(a), 0);
     /* học hoặc làm ở nước ngoài: phần ăn ở của mình đã tính trong chi phí bên đó, ở nhà chỉ còn vợ chồng con cái chưa đi cùng */
     if (S.abroad || S.yr.away) { const f = S.abroad && S.abroad.fam; o.live = Math.round(o.live * (sp && !f ? 0.42 : 0)); if (f || !sp && !o.kids) o.rent = 0; if (f) o.kids = 0; }
-    SY.eldCosts(S, o); o.care = (o.care || 0) + SY.mateCost(S) + SY.careCost(S);        // giúp việc, ở riêng, chăm cha mẹ: kid.js
+    SY.eldCosts(S, o); o.care = (o.care || 0) + SY.mateCost(S) + SY.careCost(S) + SY.petCost(S);        // giúp việc, ở riêng, chăm cha mẹ: kid.js; thú cưng: pet.js
     o.total = o.live + o.rent + o.kids + o.sup + o.veh + o.care;
     return o;
   }
@@ -329,7 +331,7 @@
   SY.die = function (S, cause) {
     if (!S.alive) return;
     S.alive = false; S.cause = cause; S.q = [];
-    log(S, X('Bạn qua đời ở tuổi {a} vì {c}.', 'You die at {a} of {c}.', { a: S.age, c: cause }), 'end');
+    log(S, X('Bạn qua đời ở tuổi {a} vì {c}.', 'You die at {a} of {c}.', { a: S.age, c: cause }), 'end'); SY.insDie(S);
   };
   SY.CAUSE = CAUSE;
 
@@ -397,13 +399,14 @@
     SY.illYear(S, G(S));
     if (S.age >= 18) { SY.cardYear(S, G(S)); moneyYear(S); } else SY.pocket(S);
     SY.familyYear(S); SY.homeYear(S, G(S)); SY.eldYear(S, G(S));
+    SY.palYear(S, G(S)); SY.hobYear(S, G(S)); SY.petYear(S, G(S)); SY.aiYear(S, G(S)); SY.bldYear(S, G(S)); SY.insYear(S, G(S));
     SY.sinYear(S);
     healthYear(S);
     mortality(S);
     if (!S.alive || SY.wayDeath(S)) return true;
     SY.milestones(S); SY.tetYear(S, G(S));
     SY.wayYear(S);
-    randomEvents(S);
+    randomEvents(S); SY.albYear(S);
     const cur = S.log[S.log.length - 1];
     if (!cur.i.length && !S.q.length) log(S, SY.quiet(S), 'life');
     return true;

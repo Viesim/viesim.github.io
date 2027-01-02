@@ -58,6 +58,8 @@
     xuatngu: ['Hoàn thành nghĩa vụ quân sự', 'Completed military service'], congchuc: ['Đỗ công chức', 'Passed the civil service exam'], lanhdao: ['Giữ chức vụ lãnh đạo', 'Held a leadership post'], caocap: ['Cán bộ cấp cao', 'Reached the top tier of government'],
     daibieu: ['Trúng cử đại biểu', 'Elected as a deputy'], tuong: ['Lên hàm tướng', 'Promoted to general'], quanly: ['Lên quản lý', 'Became a manager'], giamdoc: ['Ngồi ghế giám đốc', 'Made director'], tgd: ['Tổng giám đốc', 'Chief executive'], dungdau: ['Đứng đầu một đơn vị công', 'Headed a public institution'], doanhnhan: ['Công ty vượt 30 tỷ doanh thu', 'Company revenue above 30bn'],
     noitiep: ['Nối tiếp một đời', 'Carried on the family'], nha: ['Mua được nhà', 'Bought a home'], docdac: ['Trúng giải đặc biệt', 'Won the lottery top prize'], ket_hon: ['Làm đám cưới', 'Held a wedding'], lambome: ['Lên chức bố mẹ', 'Became a parent'], connuoi: ['Nhận con nuôi', 'Adopted a child'], ongba: ['Lên chức ông bà', 'Became a grandparent'], codong: ['Danh mục chứng khoán trên 10 tỷ', 'Share portfolio above 10bn'], chuoi: ['Mở năm chi nhánh', 'Opened five branches'], lensan: ['Đưa công ty lên sàn', 'Took a company public'], luonghuu: ['Cầm sổ hưu', 'Drew a pension'],
+    lamhoa: ['Làm hòa với bạn cũ', 'Made peace with an old friend'], bacthay: ['Bậc thầy một sở thích', 'Mastered a hobby'], giaiso: ['Đoạt giải bằng sở thích', 'Won a prize with a hobby'], rasach: ['Ra sách', 'Published a book'], thucung: ['Có một người bạn bốn chân', 'Shared a home with a pet'],
+    hocnghe: ['Học lại nghề mới', 'Retrained for a new trade'], xaynha: ['Tự xây được nhà', 'Built your own house'], daohan: ['Giữ hợp đồng bảo hiểm tới đáo hạn', 'Kept a policy to maturity'], baove: ['Để lại bảo hiểm cho người nhà', 'Left cover for the family'],
     casi: ['Thành ca sĩ hạng A', 'Became an A-list singer'], trieufollow: ['Một triệu người theo dõi', 'A million followers'], liveshow: ['Liveshow kín chỗ', 'Sold out your own concert'], hoakhoi: ['Đoạt vương miện', 'Won a beauty pageant'], nguoinoitieng: ['Nổi tiếng từ 70 điểm', 'Reached 70 fame'], duhocsinh: ['Lấy bằng ở nước ngoài', 'Earned a degree abroad'], hbcp: ['Học bổng chính phủ toàn phần', 'A full government scholarship']
   };
 
@@ -128,6 +130,9 @@
     const sp = names(r => r.role === 'spouse'), ch = names(r => r.role === 'child');
     add('Vợ hoặc chồng', 'Spouse', sp ? [sp, sp] : S.fl.weds ? ['Đã ly hôn', 'Divorced'] : ['Không', 'None']);
     add('Con', 'Children', ch ? [ch, ch] : ['Không', 'None']);
+    const hb = Object.keys(S.hob || {}).filter(k => S.hob[k].sk >= 20), pt = (S.ptd || []).concat(S.pet || []).map(x => x.n).join(', ');
+    if (hb.length) { const Q = hb.map(k => [0, 1].map(i => SY.HOB[k].t[i] + ' (' + SY.low(SY.hobLv(S.hob[k].sk))[i] + ')')); add('Sở trường', 'Strengths', [mapj(Q, 0), mapj(Q, 1)]); }
+    if (pt) add('Thú cưng', 'Pets', [pt, pt]);
     if (S.party && S.party.st === 'ct') add('Ngày vào Đảng', 'Joined the Party', X('năm {a} tuổi', 'at {a}', { a: S.party.a }));
     add('Tổng thu nhập cả đời', 'Lifetime earnings', M(S.tot.gross)); add('Tổng thuế đã nộp', 'Lifetime tax paid', M(S.tot.tax)); add('Tổng bảo hiểm đã đóng', 'Lifetime insurance paid', M(S.tot.ins)); if (S.tot.pens) add('Lương hưu, trợ cấp đã nhận', 'Pensions received', M(S.tot.pens));
     add('Tài sản để lại', 'Estate', M(SY.netWorth(S))); if (S.gen > 1) add('Đời thứ', 'Generation', [String(S.gen), String(S.gen)]);
