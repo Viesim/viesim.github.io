@@ -92,7 +92,7 @@
       <p>${L('Sinh ra ở Việt Nam năm 2026. Phần còn lại bạn tự khai.', 'Born in Vietnam in 2026. You fill in the rest.')}</p>
       ${sv && sv.alive ? btn('cont', undefined, L('Chơi tiếp: ', 'Continue: ') + esc(sv.me.n) + L(', ' + sv.age + ' tuổi', ', aged ' + sv.age)) : ''}
       ${btn('rand', undefined, L('Cuộc đời ngẫu nhiên', 'Random life'), sv && sv.alive ? 'alt' : '')}${btn('open', 'custom', L('Tự khai lý lịch', 'Choose your own start'), 'alt')}
-      <div class="links"><button type="button" ${at('open', 'gallery')}>${L('Xếp hạng, bộ sưu tập', 'Ranking, collection')}</button><button type="button" ${at('open', 'method')}>${L('Phương pháp', 'Method')}</button><button type="button" ${at('open', 'sources')}>${L('Nguồn số liệu', 'Sources')}</button></div>${UI.collected()}</div>
+      <div class="links"><button type="button" ${at('open', 'gallery')}>${L('Xếp hạng, bộ sưu tập', 'Ranking, collection')}</button><button type="button" ${at('open', 'method')}>${L('Phương pháp', 'Method')}</button><button type="button" ${at('open', 'sources')}>${L('Nguồn số liệu', 'Sources')}</button>${UI.cloudLink ? UI.cloudLink() : ''}</div>${UI.collected()}</div>
       <p class="sm mut" style="text-align:center;padding-top:16px">${t(SY.FORMNOTE)}</p>${UI.lives ? UI.lives() : ''}</main>`;
   }
   UI.form = null;

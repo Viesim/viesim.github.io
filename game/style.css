@@ -155,3 +155,4 @@ a { color: var(--ink); }
 .card { min-height: 200px; display: grid; place-items: center; color: var(--mut); } .card img { display: block; width: 100%; height: auto; max-width: 420px; border: 1px solid var(--edge); border-radius: 8px; } .btn svg { width: 20px; height: 20px; flex: none; }
 /* ---- life album ---- */
 .pola { background: #fffdf7; color: #3a2f52; border: 1px solid var(--edge); border-radius: 4px; padding: 10px 10px 12px; margin: 0 auto 18px; max-width: 420px; box-shadow: 0 2px 8px rgba(30, 20, 70, .14); } .pola > div { overflow: hidden; border-radius: 2px; } .pola figcaption { color: #4a3590; font-size: 17px; line-height: 2.1; margin-top: 4px; text-align: center; } .pola small { display: block; font: 600 14px/1.5 var(--body); color: #6a6184; }
+.code { font: 700 25px/1.4 ui-monospace, Consolas, monospace; letter-spacing: .03em; text-align: center; padding: 10px 4px; border-radius: 10px; background: var(--soft); user-select: all; }
