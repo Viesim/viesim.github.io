@@ -15,6 +15,7 @@
   const MEDIC = ['doctor', 'dentist', 'nurse', 'medical_technician', 'physiotherapist'];
   SY.medEmp = e => /y tế|bệnh viện/.test(e.sec || '');
   function qualifies(S, o) {
+    if (SY.disNo(S, o)) return false;
     const E = S.edu, has = (lvs) => E.deg.some(d => lvs.includes(d.lv) && (!o.f.length || o.f.includes(d.f)));
     const any = (lvs) => E.deg.some(d => lvs.includes(d.lv));
     const xp = (S.xp[o.id] || 0) >= 2; if ((S.rtr || []).includes(o.id)) return true;     // đã học lại nghề này: aijob.js
@@ -98,7 +99,7 @@
     let p = 0.62 + (S.st.iq - 55) / 130 + (S.st.rep - 50) / 250 - b.diff * 0.32;
     if (deg && deg.gpa) p += (deg.gpa - 2.9) * 0.16;
     const po = SY.prOf(S); if (po !== null) p += SY.prOdds(po, b.lv);   // tên trường: overseas.js
-    p += SY.beaOdds(S, o) + SY.fameOdds(S, o);       // nhan sắc, tiếng tăm: trait.js
+    p += SY.disOdds(S) + SY.beaOdds(S, o) + SY.fameOdds(S, o);       // nhan sắc, tiếng tăm: trait.js
     if (b.k === 'fdi') p += (S.fl.ielts ? 0.06 : -0.09) + (S.fl.langk || 0) * 0.05;   // tiếng học được khi đi làm ở nước ngoài
     if (b.k === 'soe') p -= 0.1;
     if (b.lv > 4) p -= 0.3;
@@ -164,12 +165,13 @@
   SY.grossMonth = function (S) {
     const j = S.job; if (!j) return 0;
     if (j.k === 'civil' || (j.k === 'unit' && j.hs !== undefined) || j.k === 'army' || j.k === 'police') { const p = SY.statePay(S).p; return p.si + p.extra + p.free; }
+    if (j.k === 'gig') return SY.payOf(S).p.free;
     return j.gross;
   };
   SY.payOf = function (S) {
     const j = S.job, z = SY.prov(S).zone;
     if (['civil', 'army', 'police'].includes(j.k) || (j.k === 'unit' && j.hs !== undefined)) return SY.statePay(S);
-    if (j.k === 'gig') return { p: { si: 0, extra: 0, free: j.gross, zone: z, deps: 0, noSI: true }, bonus: 0 };
+    if (j.k === 'gig') return { p: { si: 0, extra: 0, free: Math.round(j.gross * SY.rideK(S) / 1e4) * 1e4, zone: z, deps: 0, noSI: true }, bonus: 0 };
     return { p: { si: j.gross, extra: 0, free: 0, zone: z, deps: SY.deps(S) }, bonus: Math.round(j.gross * j.bon * (0.6 + (j.perf || 55) / 140)) };
   };
   SY.siAdd = function (S, base, yrs, un) {

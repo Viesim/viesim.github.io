@@ -184,7 +184,7 @@
     const h = SY.heirs(S).find(x => x.key === String(key)); if (!h) return null;
     SY.kinFix(S);
     const D = SY.D, r = h.r, kid = h.i === null, me = kid ? r : r.gc[h.i], E = SY.estate(S), bp = me.bp !== undefined ? me.bp : r.bp !== undefined && kid ? r.bp : S.me.p;
-    const N = SY.create({ seed: Math.floor(rnd(S) * 2147483647), sex: h.sex, prov: bp, com: bp === S.me.bp ? S.me.com : undefined, name: h.n, q: group(S), old: (opt || {}).old });
+    const N = SY.create({ seed: Math.floor(rnd(S) * 2147483647), sex: h.sex, prov: bp, com: bp === S.me.bp ? S.me.com : undefined, name: h.n, q: group(S), old: (opt || {}).old, fast: S.fast, dis: 'khong' });
     const a = h.age, g = SY.G(N); if (a < 18) N.me.p = N.me.fp = S.me.p;            // còn nhỏ thì vẫn ở nơi gia đình đang sống
     N.year = S.year; N.age = a; N.gen = (S.gen || 1) + (kid ? 1 : 2); N.line = (S.line || []).map(brief).concat(record(S, r, h.i));
     N.rel = []; N.pid = 0; N.log = [{ a, y: N.year, i: [] }];

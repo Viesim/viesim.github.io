@@ -50,6 +50,7 @@
   SY.ending = S => { const e = E.find(x => x[3](S)); return { id: e[0], t: e[1], d: e[2] }; };
 
   SY.ACH = {
+    concung: ['Được con riêng của người mình thương gọi là bố mẹ', 'Called a parent by a stepchild'], songtiep: ['Trao sự sống sau khi ra đi', 'Gave life after death'], totruong: ['Xong nhiệm kỳ ban quản trị, sổ sạch', 'Served on the building board with clean books'], vancuoc: ['Năm vạn cuốc xe', 'Fifty thousand trips'],
     noithat: ['Nói ra một sự thật cũ', 'Told an old truth'], tinhtao: ['Nhận ra năm cú lừa', 'Saw through five scams'], convui: ['Nuôi một đứa con hạnh phúc', 'Raised a happy child'],
     khoiung: ['Vượt qua ung thư', 'Came through cancer'], tuyenqg: ['Khoác áo đội tuyển quốc gia', 'Played for the national team'], xuatngoai: ['Ra nước ngoài thi đấu', 'Played for a club abroad'], vangsea: ['Huy chương vàng SEA Games', 'SEA Games gold'], olympic: ['Huy chương Olympic', 'Olympic medal'], top100: ['Vào nhóm 100 thế giới', 'World top 100'], hlvtruong: ['Huấn luyện viên trưởng', 'Head coach'], typhunong: ['Tỷ phú nông dân', 'A billion from one harvest'],
     noitru: ['Tốt nghiệp bác sĩ nội trú', 'Finished medical residency'], ck2: ['Bác sĩ chuyên khoa II', 'Second specialist degree'], doitac: ['Ký mười hợp đồng', 'Signed ten contracts'],

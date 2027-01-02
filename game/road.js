@@ -8,7 +8,7 @@
   SY.LICMAX = 12; SY.licPts = S => S.lp ? S.lp.n : 12;
   SY.hasLic = S => !!(S.fl.licA || S.fl.licM || S.fl.licB);
   /* có xe và đang ở nhà, có thể tự lái */
-  SY.drives = S => SY.kit.free(S) && !SY.wanted(S) && S.age >= 18 && (veh(S, 'moto') || veh(S, 'car')) && !(S.fl.licBan > S.age);
+  SY.drives = S => SY.kit.free(S) && SY.disDrive(S) && !SY.wanted(S) && S.age >= 18 && (veh(S, 'moto') || veh(S, 'car')) && !(S.fl.licBan > S.age);
   SY.byCar = S => veh(S, 'car') && !!S.fl.licB;
   SY.losePts = function (S, n) {
     if (!SY.hasLic(S)) return 0; const l = S.lp = S.lp || { n: 12, d: S.age }, was = l.n; l.n = Math.max(0, l.n - n); l.d = S.age;

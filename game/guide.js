@@ -9,6 +9,10 @@
   const corp = S => SY.isCorp(S), uni = S => !!S.edu.uni, co = S => SY.allBiz(S).some(b => b.k === 'cty'), sing = S => !!(S.star && S.star.sing), tik = S => !!(S.star && S.star.tik), lec = S => SY.isLec(S), state = S => !!S.job && ['civil', 'army', 'police'].includes(S.job.k);
   /* [tuổi từ, tuổi đến, gợi ý, đang ở đúng chỗ để làm (được xếp lên trước)] */
   const G = SY.GOALS = {
+    concung: [20, 85, ['Cưới người có con riêng và đối xử tốt với đứa trẻ: thân từ 66 trở lên', 'Marry someone with a child and be good to them: closeness of 66 or more'], S => SY.stepOf(S).length > 0],
+    songtiep: [18, 100, ['Đăng ký hiến mô, tạng trong Hoạt động, và nói với gia đình', 'Register as an organ donor under Activities, and tell your family'], S => !!S.fl.hien],
+    totruong: [20, 88, ['Sống ở chung cư, vào ban quản trị và không nhận phong bì', 'Live in a flat, join the management board and take no envelopes'], S => !!S.ap && S.ap.bq !== undefined],
+    vancuoc: [18, 75, ['Chạy xe qua ứng dụng khoảng mười năm', 'Ride for an app for about ten years'], S => SY.riding(S)],
     convui: [22, 80, ['Mở trang của con trong Quan hệ: niềm vui của con lúc 18 tuổi cần từ 68', 'Open your child\'s page under People: their happiness at 18 must be 68 or more'], S => S.rel.some(r => r.alive && r.role === 'child' && r.age < 18)],
     tinhtao: [20, 100, ['Dừng lại và tự gọi số chính thức mỗi khi có lời mời lạ', 'Stop and call the official number yourself whenever something seems odd'], S => !!S.scm && S.scm.ok > 0],
     noithat: [18, 100, ['Có chuyện cũ chưa nói thì tự nói ra trước, trong Hoạt động', 'If you carry an old secret, tell it first, under Activities'], S => (S.sec || []).length > 0],

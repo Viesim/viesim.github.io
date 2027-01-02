@@ -68,6 +68,7 @@
   /* đang sống bằng nghề không có hợp đồng công ty: ca sĩ, thể thao, làm ruộng */
   SY.selfWork = S => !!SY.starFt(S) || SY.spFt(S) || SY.spCo(S) || !!(SY.farmFt && SY.farmFt(S));
   SY.spOff = function (S) {
+    if (S.dis && S.dis.lv) return ['Trò chơi chưa mô phỏng thể thao người khuyết tật chuyên nghiệp', 'The game does not yet simulate professional para sport'];
     if (S.jail || S.mil || S.abroad || SY.wayOut(S) || SY.wanted(S)) return ['Không làm được lúc này', 'Not possible right now'];
     if (SY.isCadet(S) || S.job && ['civil', 'army', 'police'].includes(S.job.k)) return ['Công chức, sĩ quan và học viên quân đội, công an không theo được (thông số trò chơi)', 'Not open to civil servants, officers and cadets (game setting)'];
     return null;

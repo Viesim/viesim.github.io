@@ -106,7 +106,7 @@
   }
   function enqueue(S, id, p) {
     const ev = SY.EV[id];
-    if (!ev) return;
+    if (!ev || S.fast && SY.shortSkip(S, id)) return;
     const g = G(S);
     S.q.push({ id, p: p || (ev.p ? ev.p(S, g) : {}) });
     S.seen[id] = (S.seen[id] || 0) + 1; S.last[id] = S.age;
@@ -130,10 +130,10 @@
       if (!r.alive) continue;
       r.age++;
       const mine = r.role === 'father' || r.role === 'mother' || r.role === 'spouse';
-      const drift = r.role === 'child' ? (r.age > 17 ? -1.2 : -0.6) : r.role === 'friend' ? -2.5 : r.role === 'spouse' || r.role === 'partner' ? -2 : r.role === 'sib' ? -0.8 : S.age > 17 ? -1 : -0.3;
+      const drift = r.role === 'child' || r.role === 'step' ? (r.age > 17 ? -1.2 : -0.6) : r.role === 'friend' ? -2.5 : r.role === 'spouse' || r.role === 'partner' ? -2 : r.role === 'sib' ? -0.8 : S.age > 17 ? -1 : -0.3;
       r.c = clamp(r.c + drift + rn(S) * 1.5);
       /* cha mẹ không mất trước khi nhân vật lên 6; con không mất trong trò chơi */
-      let q = r.role === 'child' && r.age < 40 ? 0 : qAge(r.age, r.sex) * SY.careK(S, r);
+      let q = (r.role === 'child' || r.role === 'step') && r.age < 40 ? 0 : qAge(r.age, r.sex) * SY.careK(S, r);
       if (S.age < 6) q = 0;
       if (chance(S, q)) relDies(S, r, g);
     }
@@ -142,10 +142,10 @@
   function relDies(S, r, g) {
     r.alive = false; r.dy = S.year;
     if (r.role === 'ex') return;
-    const w = { father: ['Bố bạn', 'Your father'], mother: ['Mẹ bạn', 'Your mother'], spouse: S.me.sex === 'M' ? ['Vợ bạn', 'Your wife'] : ['Chồng bạn', 'Your husband'], sib: r.sex === 'M' ? ['Anh em trai của bạn', 'Your brother'] : ['Chị em gái của bạn', 'Your sister'], partner: ['Người yêu bạn', 'Your partner'], friend: ['Bạn thân của bạn', 'Your close friend'], child: ['Con của bạn', 'Your child'] }[r.role];
+    const w = { step: ['Con riêng của bạn đời', 'Your stepchild'], father: ['Bố bạn', 'Your father'], mother: ['Mẹ bạn', 'Your mother'], spouse: S.me.sex === 'M' ? ['Vợ bạn', 'Your wife'] : ['Chồng bạn', 'Your husband'], sib: r.sex === 'M' ? ['Anh em trai của bạn', 'Your brother'] : ['Chị em gái của bạn', 'Your sister'], partner: ['Người yêu bạn', 'Your partner'], friend: ['Bạn thân của bạn', 'Your close friend'], child: ['Con của bạn', 'Your child'] }[r.role];
     const deep = r.role === 'spouse' || r.role === 'child' ? 28 : r.role === 'father' || r.role === 'mother' ? 22 : 10;
     S.st.joy = clamp(S.st.joy - deep * (0.5 + r.c / 200));
-    log(S, X('{w}, {n}, qua đời ở tuổi {a}.', '{w}, {n}, passes away at {a}.', { w, n: r.n, a: r.age }), 'loss');
+    log(S, X('{w}, {n}, qua đời ở tuổi {a}.', '{w}, {n}, passes away at {a}.', { w, n: r.n, a: r.age }), 'loss'); SY.orgAsk(S, r);
     if (['spouse', 'partner'].includes(r.role) && r.sex === 'F' && S.me.sex === 'M') S.fl.preg = 0;
     /* nối tiếp đời trước thì biết cha hoặc mẹ còn lại giữ bao nhiêu (est); không thì ước theo thu nhập gia đình */
     let got = 0; const kept = S.rel.reduce((s, x) => s + (!x.alive && x.est || 0), 0), known = S.rel.some(x => !x.alive && (x.role === 'father' || x.role === 'mother') && x.est !== undefined);
@@ -185,7 +185,7 @@
   SY.isLet = (S, a) => SY.isProp(a) && !a.noxh && (a.let === 1 || (a.let === undefined && a.k === 'home' && a !== SY.liveHome(S)));
   SY.withParents = S => !S.fl.moved && !!G(S).parent() && S.me.p === SY.homeP(S) && !G(S).spouse;
   /* con chung với người đã ly hôn và còn sống: người ấy nuôi, bạn cấp dưỡng */
-  SY.supKid = (S, c) => !!S.fl.alimony && c.age < 18 && (c.co !== undefined ? S.rel.some(r => r.id === c.co && r.role === 'ex' && r.alive) : c.ad === undefined && c.age >= S.age - S.fl.divorced);
+  SY.supKid = (S, c) => !!S.fl.alimony && c.cu !== 'me' && c.age < 18 && (c.co !== undefined ? S.rel.some(r => r.id === c.co && r.role === 'ex' && r.alive) : c.ad === undefined && c.age >= S.age - S.fl.divorced);
 
   /* chi phí một năm của người trưởng thành tự lập, chưa tính trả nợ */
   function costs(S) {
@@ -196,14 +196,14 @@
     o.rent = wp || SY.liveHome(S) || S.job && (S.job.k === 'army') ? 0 : Math.round(rentMonth(S) * 12);
     let kids = 0;
     for (const c of g.kids) if (c.age < 22 && !c.indep && !SY.supKid(S, c)) kids += (c.age < 6 ? 2.6e6 : c.age < 18 ? 3.1e6 : 5.2e6) * [0.7, 1, 1.9][S.life - 1] * k * 12;
-    o.kids = Math.round(kids) + SY.kidFees(S);
+    o.kids = Math.round(kids) + SY.kidFees(S) + SY.stepCost(S);
     o.sup = S.fl.support && g.parent() ? S.fl.support * 12 : 0;
     o.veh = S.assets.reduce((s, a) => s + SY.upkeep(a), 0);
     /* học hoặc làm ở nước ngoài: phần ăn ở của mình đã tính trong chi phí bên đó, ở nhà chỉ còn vợ chồng con cái chưa đi cùng */
     if (S.abroad || S.yr.away) { const f = S.abroad && S.abroad.fam; o.live = Math.round(o.live * (sp && !f ? 0.42 : 0)); if (f || !sp && !o.kids) o.rent = 0; if (f) o.kids = 0; }
     SY.eldCosts(S, o); o.care = (o.care || 0) + SY.mateCost(S) + SY.careCost(S) + SY.petCost(S);        // giúp việc, ở riêng, chăm cha mẹ: kid.js; thú cưng: pet.js
-    o.land = SY.idleTax(S);
-    o.total = o.live + o.rent + o.kids + o.sup + o.veh + o.care + o.land;
+    o.land = SY.idleTax(S); o.flat = S.abroad || S.yr.away ? 0 : SY.flatFee(S);
+    o.total = o.live + o.rent + o.kids + o.sup + o.veh + o.care + o.land + o.flat;
     return o;
   }
   SY.costs = costs;
@@ -294,13 +294,13 @@
   SY.expHp = expHp;
   function healthYear(S) {
     const f = S.fl;
-    const t = expHp(S.age) + (f.gym ? 6 : 0) - (f.smoke ? 9 : 0) - (f.drink ? 5 : 0) - SY.scar(S) - (S.eff === 2 && (S.job || S.biz) ? 3 : 0) - SY.illHp(S) + (S.life === 3 ? 1 : S.life === 1 ? -2 : 0);
+    const t = expHp(S.age) + (f.gym ? 6 : 0) - (f.smoke ? 9 : 0) - (f.drink ? 5 : 0) - SY.scar(S) - SY.disHp(S) - (S.eff === 2 && (S.job || S.biz) ? 3 : 0) - SY.illHp(S) + (S.life === 3 ? 1 : S.life === 1 ? -2 : 0);
     S.st.hp = clamp(S.st.hp + (t - S.st.hp) * 0.22 + rn(S) * 2, 1);
     const g = G(S);
     const fam = S.rel.filter(r => r.alive && r.role !== 'friend');
     const cl = fam.length ? fam.reduce((s, r) => s + r.c, 0) / fam.length : 35;
     const tj = 56 + (cl - 58) * 0.22 + (g.partner ? 4 : S.age > 27 ? -3 : 0) + (g.kids.length ? 3 : 0) + [-6, 0, 5][S.life - 1] * (S.age >= 22 ? 1 : 0)
-      - (S.eff === 2 ? 6 : 0) + (S.eff === 0 ? 3 : 0) - (S.fl.broke ? 9 : 0) + (S.st.hp - 60) * 0.12 + (S.job && S.age > 21 ? 2 : S.age > 24 && S.age < 60 && !S.biz && !S.edu.uni && !SY.selfWork(S) && !(S.abroad && S.abroad.st) ? -8 : 0) + SY.fameJoy(S) - SY.illJoy(S);
+      - (S.eff === 2 ? 6 : 0) + (S.eff === 0 ? 3 : 0) - (S.fl.broke ? 9 : 0) + (S.st.hp - 60) * 0.12 + (S.job && S.age > 21 ? 2 : S.age > 24 && S.age < 60 && !S.biz && !S.edu.uni && !SY.selfWork(S) && !(S.abroad && S.abroad.st) ? -8 : 0) + SY.fameJoy(S) - SY.illJoy(S) - SY.disJoy(S);
     S.st.joy = clamp(S.st.joy + (tj - S.st.joy) * 0.3 + rn(S) * 4);
     SY.traitYear(S);                         // uy tín, nhan sắc, nổi tiếng: trait.js
     if (S.age > 45) S.st.iq = clamp(S.st.iq - (S.age > 68 ? 0.7 : 0.15));
@@ -327,14 +327,14 @@
     if (chance(S, Math.min(0.95, qAge(S.age, S.me.sex) * SY.MORT[S.me.sex] * k * SY.MORTI(S.age, S.me.sex)))) {
       const c = wpick(S, CAUSE, x => x.w(S.age) * (x.id === 'phoi' && S.fl.smoke ? 3 : x.id === 'gan' && S.fl.drink ? 3 : 1));
       /* phần lớn tai nạn đáng ra chết người chỉ còn là một lần thoát nạn: trò chơi cố ý để đời người dài hơn */
-      if (c.id === 'giaothong' && !chance(S, SY.ACC)) { S.st.hp = clamp(S.st.hp - 5, 1); S.st.joy = clamp(S.st.joy - 4); log(S, pick(S, NEAR), 'hp'); return; }
+      if (c.id === 'giaothong' && !chance(S, SY.ACC)) { S.st.hp = clamp(S.st.hp - 5, 1); S.st.joy = clamp(S.st.joy - 4); log(S, pick(S, NEAR), 'hp'); if (!S.dis && S.age >= 6 && !S.jail && !S.mil && !S.abroad && chance(S, 0.16)) SY.disHurt(S); return; }
       SY.die(S, c.t);
     }
   }
   SY.die = function (S, cause) {
     if (!S.alive) return;
     S.alive = false; S.cause = cause; S.q = [];
-    log(S, X('Bạn qua đời ở tuổi {a} vì {c}.', 'You die at {a} of {c}.', { a: S.age, c: cause }), 'end'); SY.insDie(S);
+    log(S, X('Bạn qua đời ở tuổi {a} vì {c}.', 'You die at {a} of {c}.', { a: S.age, c: cause }), 'end'); SY.insDie(S); SY.orgDie(S);
   };
   SY.CAUSE = CAUSE;
 
@@ -369,7 +369,7 @@
     if (room <= 0 || S.jail || SY.wayOut(S)) return;
     const pool = Object.values(SY.EV).filter(ev => eligible(S, ev, g));
     const act = pool.filter(e => e.c), pas = pool.filter(e => !e.c && e.f);
-    let n = wpick(S, [[0, 14], [1, 62], [2, 24]], x => x[1])[0];
+    let n = wpick(S, S.fast ? [[0, 92], [1, 8]] : [[0, 14], [1, 62], [2, 24]], x => x[1])[0];
     n = Math.min(n, room);
     for (let i = 0; i < n; i++) {
       const left = act.filter(e => !S.q.some(q => q.id === e.id));
@@ -402,12 +402,12 @@
     SY.illYear(S, G(S));
     if (S.age >= 18) { SY.cardYear(S, G(S)); moneyYear(S); } else SY.pocket(S);
     SY.familyYear(S); SY.homeYear(S, G(S)); SY.eldYear(S, G(S));
-    SY.palYear(S, G(S)); SY.hobYear(S, G(S)); SY.petYear(S, G(S)); SY.aiYear(S, G(S)); SY.bldYear(S, G(S)); SY.insYear(S, G(S)); SY.roadYear(S); SY.blYear(S, G(S)); SY.rentYear(S, G(S));
+    SY.palYear(S, G(S)); SY.hobYear(S, G(S)); SY.petYear(S, G(S)); SY.aiYear(S, G(S)); SY.bldYear(S, G(S)); SY.insYear(S, G(S)); SY.roadYear(S); SY.blYear(S, G(S)); SY.rentYear(S, G(S)); SY.disYear(S, G(S)); SY.rideYear(S, G(S)); SY.flatYear(S, G(S)); S.d = null;
     SY.sinYear(S);
     healthYear(S);
     mortality(S);
     if (!S.alive || SY.wayDeath(S)) return true;
-    SY.milestones(S); SY.tetYear(S, G(S));
+    SY.milestones(S); if (S.fast) SY.shortYear(S, G(S)); SY.tetYear(S, G(S));
     SY.wayYear(S);
     randomEvents(S); SY.albYear(S);
     const cur = S.log[S.log.length - 1];

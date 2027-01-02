@@ -4,7 +4,7 @@
   const { clamp, rnd, ri, rn, chance, pick, wpick, X, M, log, num, person, short, law, LAW } = SY;
 
   const KIN = {
-    father: ['Bố', 'Father'], mother: ['Mẹ', 'Mother'], partner: ['Người yêu', 'Partner'], friend: ['Bạn thân', 'Close friend'],
+    step: r => r.sex === 'M' ? ['Con trai riêng của bạn đời', 'Stepson'] : ['Con gái riêng của bạn đời', 'Stepdaughter'], father: ['Bố', 'Father'], mother: ['Mẹ', 'Mother'], partner: ['Người yêu', 'Partner'], friend: ['Bạn thân', 'Close friend'],
     sib: r => r.sex === 'M' ? ['Anh/em trai', 'Brother'] : ['Chị/em gái', 'Sister'],
     spouse: r => r.sex === 'M' ? ['Chồng', 'Husband'] : ['Vợ', 'Wife'],
     child: r => r.ad !== undefined ? r.sex === 'M' ? ['Con trai nuôi', 'Adopted son'] : ['Con gái nuôi', 'Adopted daughter'] : r.sex === 'M' ? ['Con trai', 'Son'] : ['Con gái', 'Daughter']
@@ -47,7 +47,7 @@
     log(S, ok.same
       ? X('Bạn và {n} tổ chức lễ cưới và về sống chung. Luật Hôn nhân và gia đình không thừa nhận hôn nhân cùng giới nên hai người không đăng ký kết hôn được.', 'You and {n} hold a wedding and move in together. The Marriage and Family Law does not recognise same-sex marriage, so the two of you cannot register it.', { n: r.n })
       : X('Bạn và {n} đăng ký kết hôn tại UBND cấp xã. Đám cưới hết {c}, tiền mừng {t}.', 'You and {n} register your marriage at the commune People\'s Committee. The wedding costs {c}; the envelopes bring in {t}.', { n: r.n, c: M(cost), t: M(gift) }), 'love', { k: 'wed', a: S.me.n, b: r.n, same: ok.same });
-    g.ach('ket_hon');
+    g.ach('ket_hon'); SY.stepIn(S, r);
   };
   /* Nghỉ sinh: mẹ 6 tháng, riêng con thứ hai 7 tháng, sinh đôi thêm 1 tháng; cha 10 ngày làm việc khi sinh con thứ hai hoặc sinh đôi, còn lại 5 ngày */
   /* con cháu không đặt trùng tên người trong nhà */
@@ -98,7 +98,8 @@
     const minors = g.kids.filter(c => c.age < 18);
     if (minors.length) S.fl.alimony = minors.length;
     g.fx({ joy: by === 'me' ? -10 : -20, rep: -2 }); S.d = null;
-    log(S, X('Bạn và {n} ly hôn. Tài sản chung chia đôi về nguyên tắc.{b}{k}', 'You and {n} divorce. Joint property is split in half as a rule.{b}{k}', { n: sp.n, b: owe > 1e6 ? X(' Bạn giữ {w} và trả cho người kia {v}{o}.', ' You keep the {w} and pay your ex {v}{o}.', { w: SY.allBiz(S).some(b => !b.hr && b.sp === undefined && b.val > 0) ? ['cơ sở kinh doanh, xe cộ', 'business and vehicles'] : ['xe cộ', 'vehicles'], v: M(owe), o: kept.length ? X(', một phần bằng cổ phần: bạn còn giữ {p}% {c}', ', partly in shares: you still own {p}% of the {c}', { p: Math.round(kept[0].own * 100), c: SY.low(SY.bizName(kept[0])) }) : ['', ''] }) : ['', ''], k: minors.length ? [' Hai người thỏa thuận việc nuôi con và cấp dưỡng.', ' You agree on custody and child support.'] : ['', ''] }), 'love');
+    log(S, X('Bạn và {n} ly hôn. Tài sản chung chia đôi về nguyên tắc.{b}{k}', 'You and {n} divorce. Joint property is split in half as a rule.{b}{k}', { n: sp.n, b: owe > 1e6 ? X(' Bạn giữ {w} và trả cho người kia {v}{o}.', ' You keep the {w} and pay your ex {v}{o}.', { w: SY.allBiz(S).some(b => !b.hr && b.sp === undefined && b.val > 0) ? ['cơ sở kinh doanh, xe cộ', 'business and vehicles'] : ['xe cộ', 'vehicles'], v: M(owe), o: kept.length ? X(', một phần bằng cổ phần: bạn còn giữ {p}% {c}', ', partly in shares: you still own {p}% of the {c}', { p: Math.round(kept[0].own * 100), c: SY.low(SY.bizName(kept[0])) }) : ['', ''] }) : ['', ''], k: minors.length ? [' Còn chuyện con ở với ai.', ' That leaves the question of the children.'] : ['', ''] }), 'love');
+    SY.cuAsk(S, sp);
   };
 
   SY.familyYear = function (S) {
@@ -129,6 +130,7 @@
       const n = g.kids.filter(c => SY.supKid(S, c)).length;
       if (!n) S.fl.alimony = 0; else S.cash -= Math.round(LAW.minWage[SY.prov(S).zone - 1] * 0.5 * 12 * n);
     }
+    SY.afterYear(S, g);
     const sp = g.spouse;
     if (sp && sp.c < 22 && chance(S, 0.35)) SY.enqueue(S, 'm_lydi');
     const pa = g.rel('partner');

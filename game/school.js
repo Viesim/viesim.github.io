@@ -102,7 +102,7 @@
     return e.exam;
   }
   function priority(S, total) {
-    const ut = REG.kv[S.me.kv] || 0;
+    const ut = (REG.kv[S.me.kv] || 0) + (S.dis && S.dis.lv && S.dis.cert ? 1 : 0);   // khuyết tật nặng có giấy xác nhận: nhóm ưu tiên 2, cộng 1 điểm
     return total >= 22.5 ? Math.max(0, (30 - total) / 7.5 * ut) : ut;
   }
   function bestCombo(S, m) {

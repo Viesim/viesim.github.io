@@ -43,6 +43,7 @@
     if (S.jail) return { r: 1, t: ['Cơ sở giam giữ lo khám chữa bệnh', 'The prison provides care'] };
     if (S.age < 6) return { r: 1, t: ['Trẻ dưới 6 tuổi', 'Children under 6'] };
     if (S.mil || j && ['army', 'police'].includes(j.k)) return { r: 1, t: ['Lực lượng vũ trang', 'Armed forces'] };
+    if (SY.disFree(S)) return { r: 1, t: ['Người khuyết tật hưởng trợ cấp hằng tháng', 'Disabled person on the monthly allowance'] };
     if (S.age >= 75 && !(S.ret && S.ret.pen)) return { r: 1, t: ['Từ 75 tuổi, hưởng trợ cấp hưu trí xã hội', 'From 75, on the social pension'] };
     if (S.ret && S.ret.pen) return { r: 0.95, t: ['Người hưởng lương hưu', 'Pensioners'] };
     if (S.fam.q === 1 && S.age < 18) return { r: 1, t: ['Hộ nghèo, cận nghèo', 'Poor and near-poor households'] };

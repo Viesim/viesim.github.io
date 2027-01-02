@@ -52,7 +52,7 @@
   /* two devices: keep every life once, and the higher count of each title */
   C.merge = (a, b) => {
     if (!b) return a; const max = (x, y) => { const r = Object.assign({}, x); for (const k in y) r[k] = Math.max(r[k] || 0, y[k]); return r; }, id = x => [x.n, x.a, x.e, x.s].join('|'), has = new Set(a.l.map(id));
-    const g = { e: max(a.e, b.e), a: max(a.a, b.a), l: a.l.concat(b.l.filter(x => !has.has(id(x)))) }, keep = UI.rank(g).slice(0, 10); g.l = g.l.filter((x, i) => i < 30 || keep.includes(x)); return g;
+    const g = { e: max(a.e, b.e), a: max(a.a, b.a), l: a.l.concat(b.l.filter(x => !has.has(id(x)))) }, keep = UI.rank(g).slice(0, 10).concat(UI.rank(g, 1).slice(0, 10)); g.l = g.l.filter((x, i) => i < 30 || keep.includes(x)); return g;
   };
 
   /* ---------- talking to the server ---------- */

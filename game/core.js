@@ -112,6 +112,7 @@
       si: { y: 0, sum: 0, un: 0, unBase: 0 },
       rel: [], fl: {}, seen: {}, last: {}, yr: {}, log: [], q: [], board: null,
       tot: { gross: 0, tax: 0, ins: 0, pens: 0, edu: 0 }, ach: [], old: opt.old || {} };
+    if (opt.fast) S.fast = 1;                // đời ngắn: short.js
     S.seed = S.r;
     const sex = opt.sex || (chance(S, SY.BOY) ? 'M' : 'F');
     const prov = opt.prov !== undefined && opt.prov !== null ? opt.prov : D.prov.indexOf(wpick(S, D.prov, p => p.pop));
@@ -150,6 +151,7 @@
     log(S, X('Nhà có {n} người, tổng thu nhập khoảng {i} một tháng. Mức sống: {q}, thuộc {d} trong tỉnh, thành phố.', 'A household of {n}, earning about {i} a month in total. Living standard: {q}, {d} in the province or city.', {
       n: S.fam.size, i: M(S.fam.inc), q: SY.CLASS[q - 1].t.map(x => x.toLowerCase()), d: SY.CLASS[q - 1].d }), 'money');
     if (P.cv) log(S, [P.cv, P.ce], 'place');
+    if (SY.disBorn) SY.disBorn(S, opt.dis);   // khuyết tật bẩm sinh: disab.js
     return S;
   }
 
